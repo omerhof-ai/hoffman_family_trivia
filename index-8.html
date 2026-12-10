@@ -1,0 +1,2799 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>החידון המשפחתי — מסע הדרכון של משפחת הופמן</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.17.0/dist/mqtt.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#09111e',
+              900: '#0f1b2d',
+              800: '#182942',
+              700: '#243b5c'
+            },
+            cream: '#fbf8f3',
+            gold: {
+              400: '#e5be6d',
+              500: '#d4a24c',
+              600: '#b88530'
+            },
+            burgundy: {
+              600: '#8f293e',
+              700: '#7c2234',
+              800: '#601827'
+            }
+          },
+          fontFamily: {
+            sans: ['"Segoe UI"', 'Arial', 'Helvetica', 'Inter', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #fbf8f3;
+      color: #0f1b2d;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+    }
+    .timer-ring {
+      transition: stroke-dashoffset 0.9s linear, stroke 0.3s ease;
+    }
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .pulse-urgent {
+      animation: pulseUrgent 0.8s infinite ease-in-out;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideUp 0.35s ease-out forwards;
+    }
+    .option-card {
+      transition: all 0.18s ease;
+    }
+    .option-card:not(:disabled):hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-gold-400/40">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-navy-900/95 backdrop-blur border-b border-gold-500/25 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <button id="btnLogoHome" type="button" class="flex items-center gap-2.5 text-right group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-navy-950 flex items-center justify-center font-bold shadow-sm group-hover:scale-105 transition">
+          <i data-lucide="compass" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="font-bold text-sm sm:text-base leading-tight text-cream">חידון משפחת הופמן</div>
+          <div class="text-[11px] text-gold-400/90 leading-tight">תחרות הטריוויה המשפחתית</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <span id="syncStatusBadge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-navy-800 border border-white/10 text-[11px] font-semibold text-slate-300">
+          <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="syncStatusText" class="hidden sm:inline">מתחבר...</span>
+        </span>
+        <span id="headerRoomBadge" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-navy-800 border border-gold-500/30 text-xs font-mono text-gold-400">
+          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+          <span id="headerRoomCodeText"></span>
+        </span>
+        <button id="btnSoundToggle" type="button" title="השתק / הפעל צלילים" class="p-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-gold-400 transition border border-white/10">
+          <i id="soundIcon" data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+        <button id="btnHeaderAdmin" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-burgundy-700 hover:bg-burgundy-600 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span id="headerAdminLabel">מנהל (עומר)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main id="appMain" class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 sm:py-7">
+
+    <!-- ==================== VIEW 1: HOME / WELCOME ==================== -->
+    <section id="viewHome" class="space-y-5 animate-in">
+      <!-- Compact Hero Banner -->
+      <div class="relative rounded-3xl overflow-hidden shadow-xl border border-gold-500/30 bg-navy-900">
+        <img
+          src="user_uploaded_files/ttl=63d/tool_generated/watermarked_img_14037227824415754887.jpg"
+          alt="איור עץ משפחה, דרכון ומצפן של משפחת הופמן"
+          class="w-full h-40 sm:h-52 object-cover object-center opacity-80"
+        />
+        <div class="absolute inset-0 bg-gradient-to-t from-navy-950 via-navy-900/65 to-transparent flex flex-col justify-end p-5 sm:p-7 text-white">
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-cream drop-shadow">
+            החידון הגדול של משפחת הופמן
+          </h1>
+          <p class="text-xs sm:text-base text-slate-200 mt-1 max-w-2xl">
+            תחרות משפחתית חיה בזמן אמת — 10 שאלות זהות לכולם על השורשים וההיסטוריה של המשפחה!
+          </p>
+        </div>
+      </div>
+
+      <!-- How to Play Instructions FIRST (prominent, above the fold) -->
+      <div class="bg-navy-900 text-cream rounded-3xl p-5 sm:p-6 shadow-lg border border-gold-500/30 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-gold-500/20 text-gold-400 flex items-center justify-center">
+              <i data-lucide="book-open-check" class="w-4 h-4"></i>
+            </div>
+            <h2 class="text-lg font-extrabold text-cream">איך משחקים?</h2>
+          </div>
+          <span class="text-xs px-3 py-1 rounded-full bg-white/10 text-gold-400 font-bold">50 שאלות ידע במאגר • 10 בכל משחק</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs sm:text-sm text-slate-200">
+          <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10 flex items-start gap-2.5">
+            <span class="w-6 h-6 rounded-full bg-gold-500 text-navy-950 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <div>
+              <strong class="text-white block mb-0.5">מצטרפים במקביל</strong>
+              נכנסים מהקישור בכל מכשיר, מזינים שם וקוד משחק ומתחילים יחד.
+            </div>
+          </div>
+          <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10 flex items-start gap-2.5">
+            <span class="w-6 h-6 rounded-full bg-gold-500 text-navy-950 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <div>
+              <strong class="text-white block mb-0.5">שאלות זהות לכולם</strong>
+              כולם רואים את אותה השאלה בו-זמנית ומתחרים על הניקוד והמהירות.
+            </div>
+          </div>
+          <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10 flex items-start gap-2.5">
+            <span class="w-6 h-6 rounded-full bg-gold-500 text-navy-950 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <div>
+              <strong class="text-white block mb-0.5">נעילה ומעבר מיידי</strong>
+              יש 60 שניות לשאלה — ברגע שכולם נועלים תשובה, הטיימר נעצר ונחשפת התשובה הנכונה עם הסבר קצר.
+            </div>
+          </div>
+          <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10 flex items-start gap-2.5">
+            <span class="w-6 h-6 rounded-full bg-gold-500 text-navy-950 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">4</span>
+            <div>
+              <strong class="text-white block mb-0.5">לומדים בדרך, תוצאות בסוף</strong>
+              אחרי כל שאלה לומדים את התשובה וההסבר — אבל הניקוד והפודיום נחשפים רק בסיום!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Join Game Card -->
+      <div class="glass-card rounded-3xl p-6 sm:p-7 shadow-lg border border-slate-200/90 space-y-5">
+        <div>
+          <h2 class="text-xl font-extrabold text-navy-900 flex items-center gap-2">
+            <i data-lucide="gamepad-2" class="w-5 h-5 text-burgundy-700"></i>
+            <span>הצטרפות למשחק משפחתי</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">הזינו שם, בחרו אייקון והקלידו את קוד המשחק שקיבלתם מעומר</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Player Name -->
+          <div>
+            <label for="inputPlayerName" class="block text-sm font-bold text-navy-800 mb-1.5">השם שלך</label>
+            <input
+              id="inputPlayerName"
+              type="text"
+              maxlength="24"
+              placeholder="לדוגמה: שרון, כנרת, דור, רוני..."
+              class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-navy-900 focus:ring-2 focus:ring-gold-500 focus:border-gold-500 outline-none text-base transition"
+            />
+          </div>
+
+          <!-- Game Code -->
+          <div>
+            <label for="inputJoinCode" class="block text-sm font-bold text-navy-800 mb-1.5">קוד משחק (חובה — קבלו מעומר)</label>
+            <div class="relative">
+              <input
+                id="inputJoinCode"
+                type="text"
+                maxlength="12"
+                placeholder="לדוגמה: HOF482"
+                class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-navy-900 font-mono tracking-widest uppercase focus:ring-2 focus:ring-gold-500 focus:border-gold-500 outline-none text-base transition"
+              />
+              <span id="linkCodeDetectedBadge" class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">
+                נקלט מהקישור ✓
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Avatar Picker -->
+        <div>
+          <span class="block text-sm font-bold text-navy-800 mb-1.5">בחירת אייקון אישי</span>
+          <div id="avatarPicker" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="pt-1 flex flex-col sm:flex-row gap-3">
+          <button
+            id="btnJoinGame"
+            type="button"
+            class="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-l from-navy-900 to-navy-800 hover:from-navy-800 hover:to-navy-700 text-white font-bold text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2"
+          >
+            <i data-lucide="play" class="w-5 h-5 text-gold-400"></i>
+            <span>הצטרף למשחק</span>
+          </button>
+          <button
+            id="btnOpenAdminFromHome"
+            type="button"
+            class="py-3.5 px-5 rounded-2xl bg-gold-500/15 hover:bg-gold-500/25 text-navy-900 border border-gold-500/40 font-bold text-sm transition flex items-center justify-center gap-2"
+          >
+            <i data-lucide="crown" class="w-4 h-4 text-gold-600"></i>
+            <span>פתיחת משחק (מנהל)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ADMIN PANEL ==================== -->
+    <section id="viewAdmin" class="hidden space-y-6 animate-in">
+      <!-- Admin Header Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-navy-900 text-white rounded-3xl p-5 sm:p-6 shadow-lg border border-gold-500/30">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-gold-400 to-gold-600 text-navy-950 flex items-center justify-center shadow">
+            <i data-lucide="crown" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h2 class="text-xl font-extrabold text-cream">פאנל ניהול — עומר הופמן</h2>
+            <p class="text-xs sm:text-sm text-gold-400">אתה מצורף אוטומטית למשחק! שתף את הקישור והתחל כשכולם מוכנים</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnAdminPinSettings" type="button" class="px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-white/15 text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="lock" class="w-3.5 h-3.5 text-gold-400"></i>
+            <span>שנה סיסמה</span>
+          </button>
+          <button id="btnAdminLogout" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>מסך הבית</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Main Column: Game Code + Share + Players Lobby (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Room Code & Share Link Card -->
+          <div class="glass-card rounded-3xl p-6 shadow-md border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-lg font-extrabold text-navy-900 flex items-center gap-2">
+                <i data-lucide="share-2" class="w-5 h-5 text-burgundy-700"></i>
+                <span>קוד משחק וקישור לשיתוף בין מכשירים</span>
+              </h3>
+              <button id="btnRegenerateCode" type="button" class="text-xs font-bold text-burgundy-700 hover:text-burgundy-600 flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-burgundy-700/10 hover:bg-burgundy-700/15 transition">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>צור קוד חדש</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-4 rounded-2xl bg-navy-900 text-center border border-gold-500/30">
+                <div class="text-xs text-slate-300 mb-1">קוד המשחק הפעיל</div>
+                <div id="adminRoomCode" class="text-3xl font-mono font-extrabold tracking-widest text-gold-400">HOF257</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-center gap-1.5">
+                <div id="adminShareLinkLabel" class="text-xs font-semibold text-slate-500">הצטרפות ממכשירים נוספים</div>
+                <div id="adminShareLinkPreview" class="text-xs text-navy-800 bg-white px-3 py-2 rounded-lg border border-slate-200 leading-relaxed"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5">
+              <button id="btnCopyShareInvite" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold transition flex items-center justify-center gap-2">
+                <i data-lucide="copy" class="w-4 h-4 text-gold-400"></i>
+                <span>העתק קישור וקוד</span>
+              </button>
+              <button id="btnShareWhatsApp" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition flex items-center justify-center gap-2">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                <span>שתף בוואטסאפ המשפחתי</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Lobby & Players Roster Card -->
+          <div class="glass-card rounded-3xl p-6 shadow-md border border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-navy-900 flex items-center gap-2">
+                  <i data-lucide="users" class="w-5 h-5 text-burgundy-700"></i>
+                  <span>משתתפים בלובי (<span id="adminPlayerCount">1</span>)</span>
+                </h3>
+                <p class="text-xs text-slate-500">עומר מצורף אוטומטית. כל מי שיפתח את הקישור ויצטרף יופיע כאן בזמן אמת</p>
+              </div>
+              <button id="btnAddDemoPlayers" type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 text-navy-900 border border-gold-500/40 transition flex items-center gap-1.5">
+                <i data-lucide="bot" class="w-3.5 h-3.5 text-gold-600"></i>
+                <span>הוסף שחקני דמה לבדיקה</span>
+              </button>
+            </div>
+
+            <div id="adminPlayersList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-h-[72px]"></div>
+
+            <!-- Start Game CTA -->
+            <div class="pt-2 border-t border-slate-200 flex justify-end">
+              <button id="btnAdminStartGame" type="button" class="w-full py-3.5 px-7 rounded-2xl bg-gradient-to-l from-burgundy-700 to-burgundy-600 hover:from-burgundy-600 hover:to-burgundy-700 text-white font-extrabold text-base shadow-lg transition flex items-center justify-center gap-2">
+                <i data-lucide="rocket" class="w-5 h-5 text-gold-400"></i>
+                <span>התחל תחרות לכל המכשירים! (10 שאלות)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Admin-Only Random Quiz Generator (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="glass-card rounded-3xl p-6 shadow-md border border-gold-500/40 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-extrabold text-navy-900 flex items-center gap-2">
+                <i data-lucide="dices" class="w-5 h-5 text-gold-600"></i>
+                <span>השאלון האקראי הפעיל</span>
+              </h3>
+              <span id="adminQuizCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-navy-900 text-gold-400">10 שאלות</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-navy-900 text-white space-y-1.5 border border-gold-500/30">
+              <div id="adminActiveQuizTitle" class="font-extrabold text-sm text-gold-400">שאלון אקראי — 10 שאלות זהות לכולם</div>
+              <div class="text-xs text-slate-300">נבחרות אקראית מתוך מאגר 50 שאלות הידע על המשפחה וההיסטוריה שלה.</div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5">
+              <button id="btnShuffleNewQuiz" type="button" class="w-full py-3 px-4 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 border border-gold-500/50 text-navy-900 text-sm font-extrabold transition flex items-center justify-center gap-2">
+                <i data-lucide="shuffle" class="w-4 h-4 text-gold-600"></i>
+                <span>הגרל 10 שאלות אקראיות חדשות 🎲</span>
+              </button>
+              <button id="btnPreviewQuestions" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-bold transition flex items-center justify-center gap-2">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+                <span>צפה ב-10 השאלות שנבחרו</span>
+              </button>
+            </div>
+
+            <!-- Exclusive Request New Quiz from Gemini -->
+            <div class="pt-3 border-t border-slate-200 space-y-2.5">
+              <div class="text-xs font-extrabold text-burgundy-700 flex items-center gap-1.5">
+                <i data-lucide="wand-2" class="w-4 h-4"></i>
+                <span>בקשת שאלון חדש מ-Gemini (בלעדי למנהל)</span>
+              </div>
+              <button id="btnCopyGeminiPrompt" type="button" class="w-full py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold transition flex items-center justify-center gap-2">
+                <i data-lucide="clipboard-copy" class="w-4 h-4 text-gold-400"></i>
+                <span>העתק פרומפט ל-Gemini לבניית 10 שאלות חדשות</span>
+              </button>
+              <button id="btnOpenImportModal" type="button" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-navy-900 text-xs font-bold transition flex items-center justify-center gap-2">
+                <i data-lucide="file-json" class="w-4 h-4 text-burgundy-700"></i>
+                <span>הדבק וטען שאלון חדש (JSON מ-Gemini)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: PLAYER WAITING LOBBY ==================== -->
+    <section id="viewLobby" class="hidden max-w-2xl mx-auto animate-in">
+      <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200 text-center space-y-6">
+        <div class="w-16 h-16 rounded-2xl bg-navy-900 text-gold-400 flex items-center justify-center mx-auto shadow-md">
+          <i data-lucide="hourglass" class="w-8 h-8"></i>
+        </div>
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-gold-500/20 text-navy-900 font-mono font-bold text-xs mb-2">
+            קוד משחק: <span id="lobbyRoomCode"></span>
+          </span>
+          <h2 class="text-2xl font-extrabold text-navy-900">התחברת בהצלחה לחדר התחרות!</h2>
+          <p id="lobbyQuizTitle" class="text-sm text-slate-600 mt-1"></p>
+        </div>
+
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-right space-y-2.5">
+          <div class="text-xs font-bold text-slate-500 flex items-center justify-between">
+            <span>מתחרים מחוברים כרגע:</span>
+            <span id="lobbyPlayerCountBadge" class="text-navy-900 font-extrabold"></span>
+          </div>
+          <div id="lobbyPlayersList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs sm:text-sm text-amber-900">
+          ממתינים שעומר (המנהל) יתחיל את המשחק — התחרות תתחיל אוטומטית אצל כולם בו-זמנית!
+        </div>
+
+        <div class="flex justify-center">
+          <button id="btnLobbyLeave" type="button" class="py-3 px-6 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+            חזרה למסך הפתיחה
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: ACTIVE QUESTION (NO MID-GAME REVEAL) ==================== -->
+    <section id="viewQuestion" class="hidden space-y-5 animate-in">
+      <!-- Top HUD: Progress + 60s Timer (No score shown mid-game!) -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5 shadow-md border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="px-3.5 py-1.5 rounded-xl bg-navy-900 text-gold-400 font-extrabold text-sm">
+            שאלה <span id="qIndexText">1</span> / <span id="qTotalText">10</span>
+          </div>
+          <div id="qActivePlayerBadge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-navy-900 text-xs font-bold">
+            <span id="qActivePlayerAvatar"></span>
+            <span id="qActivePlayerName"></span>
+          </div>
+          <button id="btnEndQuizMidGame" type="button" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition">
+            <i data-lucide="home" class="w-3.5 h-3.5"></i>
+            <span>סיום וחזרה לבית</span>
+          </button>
+          <button id="btnAdminEndAllQuestion" type="button" class="hidden flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition">
+            <i data-lucide="power" class="w-3.5 h-3.5"></i>
+            <span>סיים שאלון לכולם מיידית</span>
+          </button>
+        </div>
+
+        <!-- Circular 60s Timer -->
+        <div id="timerWrapper" class="flex items-center gap-3">
+          <div class="text-left">
+            <div class="text-[11px] font-bold text-slate-500">זמן שנותר</div>
+            <div class="text-xs font-semibold text-navy-800">עד דקה או נעילת כולם</div>
+          </div>
+          <div class="relative w-14 h-14 flex items-center justify-center">
+            <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+              <circle cx="28" cy="28" r="24" fill="none" stroke="#e2e8f0" stroke-width="5" />
+              <circle id="timerRingCircle" class="timer-ring" cx="28" cy="28" r="24" fill="none" stroke="#0f1b2d" stroke-width="5" stroke-linecap="round" stroke-dasharray="150.796" stroke-dashoffset="0" />
+            </svg>
+            <span id="timerNumber" class="absolute text-base font-extrabold font-mono text-navy-900">60</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Linear Progress Bar -->
+      <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+        <div id="qProgressBar" class="h-full bg-gradient-to-l from-gold-500 to-burgundy-700 transition-all duration-500" style="width: 10%;"></div>
+      </div>
+
+      <!-- Live Players Lock-In Status Strip -->
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs font-bold text-navy-800 flex items-center gap-1.5">
+          <i data-lucide="lock" class="w-4 h-4 text-gold-600"></i>
+          <span id="lockSummaryText">0 מתוך 1 נעלו תשובה</span>
+        </div>
+        <div id="playersLockStrip" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-lg border border-slate-200 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="inline-block px-3 py-1 rounded-full bg-navy-900/5 text-navy-800 text-xs font-bold">חידון משפחת הופמן • הניקוד והדירוג ייחשפו רק בסוף</span>
+        </div>
+
+        <h2 id="qText" class="text-xl sm:text-2xl font-extrabold text-navy-900 leading-snug"></h2>
+
+        <!-- 4 Multiple Choice Options -->
+        <div id="optionsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+        <!-- Lock Answer Action Bar -->
+        <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100">
+          <div id="lockHintText" class="text-xs sm:text-sm text-slate-500">
+            בחרו תשובה ואז לחצו על <strong>״נעל תשובה״</strong> (ניתן לשנות בחירה לפני הנעילה)
+          </div>
+          <div class="flex items-center gap-2.5 w-full sm:w-auto">
+            <button
+              id="btnLockAnswer"
+              type="button"
+              disabled
+              class="flex-1 sm:flex-none py-3.5 px-8 rounded-2xl bg-gradient-to-l from-emerald-600 to-emerald-500 disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-500 text-white font-extrabold text-base shadow-md transition flex items-center justify-center gap-2"
+            >
+              <i data-lucide="lock" class="w-5 h-5"></i>
+              <span id="btnLockAnswerLabel">נעל תשובה</span>
+            </button>
+            <button
+              id="btnAdminForceNext"
+              type="button"
+              class="hidden py-3.5 px-4 rounded-2xl bg-navy-800 hover:bg-navy-700 text-gold-400 text-xs font-bold transition"
+              title="חשוף תשובה והסבר (מנהל)"
+            >
+              חשוף תשובה עכשיו ←
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4B: ANSWER & EXPLANATION REVEAL (NO SCORES) ==================== -->
+    <section id="viewReveal" class="hidden space-y-5 animate-in">
+      <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200 space-y-5">
+        <!-- Header row: progress + end quiz button -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-3.5 py-1.5 rounded-xl bg-navy-900 text-gold-400 font-extrabold text-sm">
+              שאלה <span id="revealQIndexText">1</span> / <span id="revealQTotalText">10</span>
+            </span>
+            <span id="revealReasonBadge" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600"></span>
+          </div>
+          <span class="text-xs font-bold px-3 py-1.5 rounded-full bg-gold-500/15 text-navy-900 border border-gold-500/35">
+            🔒 הניקוד והדירוג נשארים חסויים עד הסוף
+          </span>
+        </div>
+
+        <!-- Personal Result Banner (No Points Shown!) -->
+        <div id="revealPersonalBanner" class="rounded-2xl p-4 sm:p-5 flex items-center gap-3.5">
+          <div id="revealPersonalIcon" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0"></div>
+          <div>
+            <div id="revealPersonalTitle" class="text-lg sm:text-xl font-extrabold"></div>
+            <div id="revealPersonalSub" class="text-xs sm:text-sm opacity-90"></div>
+          </div>
+        </div>
+
+        <!-- Question + Correct Answer -->
+        <div class="space-y-2.5">
+          <div id="revealQuestionText" class="text-base sm:text-lg font-extrabold text-navy-900 leading-snug"></div>
+          <div class="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-900 font-extrabold text-base flex items-center gap-2.5">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+            <span id="revealCorrectAnswerText"></span>
+          </div>
+        </div>
+
+        <!-- Short Family Explanation ("הידעת?") -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/90 border border-gold-500/40 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gold-500/20 text-gold-600 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="lightbulb" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-xs font-extrabold text-gold-600 mb-0.5">הסבר קצר מהסיפור המשפחתי</div>
+            <p id="revealFactText" class="text-sm sm:text-base text-navy-900 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- Admin-Only Next Question CTA / Player Waiting Pill -->
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnRevealEndMidGame" type="button" class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition flex items-center gap-1.5">
+              <i data-lucide="home" class="w-3.5 h-3.5"></i>
+              <span>סיום וחזרה לבית</span>
+            </button>
+            <button id="btnAdminEndAllReveal" type="button" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
+              <i data-lucide="power" class="w-3.5 h-3.5"></i>
+              <span>סיים שאלון לכולם מיידית</span>
+            </button>
+          </div>
+
+          <div id="revealWaitAdminPill" class="hidden flex-1 sm:flex-none flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-navy-800 bg-amber-50 px-4 py-3 rounded-2xl border border-amber-200">
+            <i data-lucide="hourglass" class="w-4 h-4 text-gold-600"></i>
+            <span>ממתינים שעומר (המנהל) יעביר לשאלה הבאה...</span>
+          </div>
+
+          <button id="btnRevealNextQuestion" type="button" class="w-full sm:w-auto py-3.5 px-8 rounded-2xl bg-navy-900 hover:bg-navy-800 text-white font-extrabold text-base shadow-lg transition flex items-center justify-center gap-2">
+            <span id="btnRevealNextLabel">לשאלה הבאה</span>
+            <i data-lucide="arrow-left" class="w-5 h-5 text-gold-400"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: FINAL PODIUM, RANKINGS & FULL ANSWERS REVIEW ==================== -->
+    <section id="viewResults" class="hidden space-y-6 animate-in">
+      <div class="bg-navy-900 text-cream rounded-3xl p-6 sm:p-8 shadow-2xl border border-gold-500/35 text-center space-y-6">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gold-500/20 border border-gold-400/40 text-gold-400 text-xs font-bold">
+          <i data-lucide="trophy" class="w-4 h-4"></i>
+          <span>כל 10 השאלות הסתיימו! הנה התוצאות והתשובות הנכונות</span>
+        </div>
+
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-cream">פודיום האלופים 🏆</h2>
+
+        <!-- Podium Cards -->
+        <div id="podiumContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto items-end pt-2"></div>
+
+        <!-- Full Rankings -->
+        <div class="bg-white/5 border border-white/10 rounded-2xl p-4 sm:p-5 text-right max-w-3xl mx-auto space-y-2.5">
+          <div class="text-xs font-bold text-gold-400">דירוג מלא וסטטיסטיקות</div>
+          <div id="finalRankingsList" class="space-y-2"></div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button id="btnCopyResultsSummary" type="button" class="py-3 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition flex items-center gap-2 shadow">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+            <span>העתק תוצאות לוואטסאפ המשפחתי</span>
+          </button>
+          <button id="btnPlayAgain" type="button" class="py-3 px-6 rounded-2xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-extrabold text-sm transition flex items-center gap-2 shadow">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>שחק סיבוב נוסף</span>
+          </button>
+          <button id="btnResultsHome" type="button" class="py-3 px-5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm transition">
+            מסך פתיחה
+          </button>
+          <button id="btnAdminEndAllResults" type="button" class="hidden py-3 px-5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm transition flex items-center gap-2 shadow">
+            <i data-lucide="power" class="w-4 h-4"></i>
+            <span>סיים וסגור לכולם מיידית</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Full 10-Question Answers & Facts Reveal -->
+      <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="text-xl font-extrabold text-navy-900 flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>
+            <span>חשיפת כל 10 השאלות, התשובות הנכונות וסיפורי המשפחה</span>
+          </h3>
+        </div>
+        <div id="finalAnswersReviewList" class="space-y-3.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Admin PIN Login Modal -->
+  <div id="modalAdminPin" class="hidden fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-navy-900 flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-5 h-5 text-burgundy-700"></i>
+          <span>כניסת מנהל — עומר בלבד</span>
+        </h3>
+        <button id="btnClosePinModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600">
+        רק מנהל המשחק יכול לפתוח חדר חדש, להגריל או לטעון שאלון חדש של 10 שאלות ולהתחיל את המשחק.
+      </p>
+      <div>
+        <label for="inputAdminPin" class="block text-xs font-bold text-navy-800 mb-1.5">הזן סיסמת מנהל</label>
+        <input
+          id="inputAdminPin"
+          type="password"
+          inputmode="numeric"
+          maxlength="12"
+          placeholder="••••"
+          class="w-full px-4 py-3 rounded-2xl border border-slate-300 text-center text-xl font-mono tracking-widest focus:ring-2 focus:ring-burgundy-700 outline-none"
+        />
+        <p id="pinErrorMsg" class="hidden text-xs font-bold text-rose-600 mt-1.5 text-center">סיסמת מנהל שגויה, נסה שוב</p>
+      </div>
+      <button id="btnSubmitAdminPin" type="button" class="w-full py-3 rounded-2xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm transition">
+        אימות וכניסה לפאנל המנהל
+      </button>
+    </div>
+  </div>
+
+  <!-- Change Admin PIN Modal -->
+  <div id="modalChangePin" class="hidden fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-navy-900">שינוי סיסמת מנהל</h3>
+        <button id="btnCloseChangePinModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div>
+        <label for="inputNewPin" class="block text-xs font-bold text-navy-800 mb-1.5">סיסמה חדשה (4–10 תווים)</label>
+        <input id="inputNewPin" type="text" maxlength="10" placeholder="לדוגמה: 2507" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-center text-lg outline-none focus:ring-2 focus:ring-gold-500" />
+      </div>
+      <button id="btnSaveNewPin" type="button" class="w-full py-3 rounded-2xl bg-burgundy-700 hover:bg-burgundy-600 text-white font-bold text-sm transition">
+        שמור סיסמה חדשה
+      </button>
+    </div>
+  </div>
+
+  <!-- Import New 10-Question JSON Modal (Admin Only) -->
+  <div id="modalImportQuiz" class="hidden fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-navy-900 flex items-center gap-2">
+          <i data-lucide="file-json" class="w-5 h-5 text-burgundy-700"></i>
+          <span>טעינת שאלון חדש מ-Gemini (10 שאלות)</span>
+        </h3>
+        <button id="btnCloseImportModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600">
+        הדבק כאן את קוד ה-JSON ש-Gemini יצר עבורך (מערך של 10 שאלות עם שדות <code class="bg-slate-100 px-1 rounded">q</code>, <code class="bg-slate-100 px-1 rounded">options</code>, <code class="bg-slate-100 px-1 rounded">answer</code>, <code class="bg-slate-100 px-1 rounded">fact</code>):
+      </p>
+      <input id="inputCustomQuizTitle" type="text" placeholder="שם השאלון החדש (אופציונלי)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-gold-500" />
+      <textarea id="textareaQuizJson" rows="7" dir="ltr" placeholder='[{"q": "...", "options": ["א", "ב", "ג", "ד"], "answer": 0, "fact": "..."}]' class="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs outline-none focus:ring-2 focus:ring-gold-500"></textarea>
+      <p id="importErrorMsg" class="hidden text-xs font-bold text-rose-600"></p>
+      <div class="flex gap-2 justify-end">
+        <button id="btnCancelImport" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">ביטול</button>
+        <button id="btnConfirmImportQuiz" type="button" class="px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold">טען והפעל שאלון</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview 10 Questions Modal (Admin Only) -->
+  <div id="modalPreviewQuestions" class="hidden fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <h3 id="previewModalTitle" class="text-lg font-extrabold text-navy-900">תצוגה מקדימה של 10 השאלות</h3>
+        <button id="btnClosePreviewModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="previewQuestionsList" class="space-y-3 overflow-y-auto pr-1 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- End Quiz Confirmation Modal -->
+  <div id="modalEndQuiz" class="hidden fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-navy-900 flex items-center gap-2">
+          <i data-lucide="log-out" class="w-5 h-5 text-rose-600"></i>
+          <span>סיום השאלון וחזרה לבית</span>
+        </h3>
+        <button id="btnCloseEndQuizModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p id="endQuizModalDesc" class="text-xs sm:text-sm text-slate-600">
+        האם ברצונך לסיים את המשחק ולחזור למסך הבית?
+      </p>
+      <div class="space-y-2.5">
+        <button id="btnConfirmEndToResults" type="button" class="hidden w-full py-3 rounded-2xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-extrabold text-sm transition">
+          סיים עכשיו והצג תוצאות ופודיום 🏆
+        </button>
+        <button id="btnConfirmEndToHome" type="button" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition">
+          סיים וחזור למסך הבית
+        </button>
+        <button id="btnCancelEndQuiz" type="button" class="w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          המשך לשחק
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+    <div id="toastContent" class="px-5 py-3 rounded-2xl bg-navy-900 text-cream border border-gold-500/40 shadow-2xl text-sm font-bold flex items-center gap-2"></div>
+  </div>
+
+  <footer class="py-4 text-center text-xs text-slate-400">
+    נבנה באהבה למשפחת הופמן • מבוסס על תיקיית הדרייב "הוצאת דרכון זר"
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED GENERAL FAMILY & HISTORY QUESTION BANK (20 Questions)
+    // =========================================================================
+    const QUESTION_BANK = [
+      // === 1-20: שאלות הבסיס המשפחתיות וההיסטוריות (נקיות מרמזים באנגלית) ===
+      {
+        q: 'באיזו עיר בגרמניה נולד סבא-רבא הנרי הופמן, ובאיזו עיר נולדה אשתו סלומאה?',
+        options: ['הנרי בברלין וסלומאה במינכן', 'הנרי בלייפציג וסלומאה בקרקוב', 'הנרי בהמבורג וסלומאה בוורשה', 'הנרי בפרנקפורט וסלומאה בלבוב'],
+        answer: 1,
+        fact: 'הנרי היינץ הופמן נולד בלייפציג בשנת 1909, ואשתו סלומאה (לבית ואגשל) נולדה בקרקוב בשנת 1908.'
+      },
+      {
+        q: 'באיזו עיר נמל מרכזית בגרמניה הקימו מוניש ומארי הופמן את ביתם ועסקיהם?',
+        options: ['מינכן', 'ברמן', 'המבורג', 'דיסלדורף'],
+        answer: 2,
+        fact: 'לאחר נישואיהם בלייפציג עברה המשפחה לאזור המבורג ואלטונה, שם גרה ועבדה עד הגירוש ב-1938.'
+      },
+      {
+        q: 'מה היה תחום העיסוק המשפחתי המרכזי של משפחת הופמן בגרמניה לפני מלחמת העולם השנייה?',
+        options: ['מאפיות ובתי קפה', 'מוצרי עור ותיקון נעליים', 'בדים וטקסטיל', 'שענות ותכשיטים'],
+        answer: 1,
+        fact: 'מוניש ובנו הנרי ניהלו חנויות למוצרי עור, אספקת נעליים וסנדלריות במספר כתובות בהמבורג.'
+      },
+      {
+        q: 'איך נקרא סבא אריה הופמן לפני שעלה לישראל ושינה את שמו?',
+        options: ['מקס', 'ליאו', 'קארל', 'היינץ'],
+        answer: 1,
+        fact: 'סבא נולד בהמבורג בשם ליאו (Leo) הופמן, ולאחר העלייה לארץ שונה שמו לאריה.'
+      },
+      {
+        q: 'באיזו שנה נולד סבא ליאו (אריה) הופמן בהמבורג?',
+        options: ['1933', '1935', '1937', '1939'],
+        answer: 2,
+        fact: 'ליאו נולד בהמבורג בשנת 1937, כשנה וחצי לפני שגורש עם הוריו לפולין.'
+      },
+      {
+        q: 'מה היה שמו של אירוע הגירוש באוקטובר 1938 שבמסגרתו גורשה המשפחה מגרמניה לפולין?',
+        options: ['ליל הבדולח', 'פולנאקציון', 'מבצע ריינהרד', 'גירוש ריגה'],
+        answer: 1,
+        fact: 'ב-28 באוקטובר 1938 גורשו מעל 17,000 יהודים ממוצא פולני מגרמניה לעיירת הגבול זבונשין, וביניהם משפחת הופמן.'
+      },
+      {
+        q: 'כיצד ניצל ליאו (אריה) הקטן מגטו קרקוב בדצמבר 1942?',
+        options: ['הוברח ברכבת להונגריה', 'סלומאה מסרה אותו לשמירה אצל אישה פולנייה לא-יהודייה', 'הוסתר במנזר בוורשה', 'נשלח עם דודו לשווייץ'],
+        answer: 1,
+        fact: 'בדצמבר 1942 הצליחה סלומאה למסור את בנה ליאו (שהיה בן 5) לאישה פולנייה לא-יהודייה, וכך ניצלו חייו.'
+      },
+      {
+        q: 'היכן התאחדה סלומאה מחדש עם בנה ליאו לאחר השחרור בשנת 1945?',
+        options: ['בהמבורג', 'בנמל חיפה', 'בבית יתומים יהודי בקרקוב', 'בברלין'],
+        answer: 2,
+        fact: 'לאחר ששוחררה ממחנה העבודה במאי 1945, שבה סלומאה לקרקוב ומצאה את ליאו בבית יתומים יהודי.'
+      },
+      {
+        q: 'באיזו שנה עלו סלומאה וליאו (אריה) לישראל?',
+        options: ['1947', '1948', '1950', '1955'],
+        answer: 2,
+        fact: 'חמש שנים לאחר תום המלחמה, בשנת 1950, עלו סלומאה וליאו לישראל והתחילו חיים חדשים.'
+      },
+      {
+        q: 'לאיזו מדינה שייכת כיום עיר הולדתו של סבא-רבא-רבא מוניש הופמן (סטניסלבוב)?',
+        options: ['גרמניה', 'פולין', 'אוקראינה', 'הונגריה'],
+        answer: 2,
+        fact: 'מוניש נולד בסטניסלבוב שבגליציה האוסטרית, והיום זו העיר איבנו-פרנקיבסק שבאוקראינה.'
+      },
+      {
+        q: 'כמה ילדים נולדו למוניש ומארי הופמן בגרמניה (כולל הנרי)?',
+        options: ['3 ילדים', '5 ילדים', '7 ילדים', '9 ילדים'],
+        answer: 2,
+        fact: 'למוניש ומארי נולדו שבעה ילדים: ארנה, הנרי, לנה, ברטה, ניטה, הלה ומנפרד.'
+      },
+      {
+        q: 'כמה ילדים נולדו לאריה (ליאו) ולעדינה הופמן, ומי הבכור מביניהם?',
+        options: ['3 ילדים — כרמל הבכור', '4 ילדים — שרון הבכור', '4 ילדים — הראל הבכור', '5 ילדים — שרון הבכור'],
+        answer: 1,
+        fact: 'לאריה ועדינה נולדו ארבעה ילדים: שרון (הבכור), כרמל, הראל וכנרת.'
+      },
+      {
+        q: 'לאיזה מארבעת האחים יש שם אמצעי על שם סבו הנרי, ולאילו שני נינים יש שם אמצעי על שם סבא אריה?',
+        options: ['כרמל הנרי; קאי אריה ואורי אריה', 'שרון הנרי; יהלי אריה ועידו אריה', 'הראל הנרי; ברק אריה ודור אריה', 'כנרת הנרי; ליה אריה וקאי אריה'],
+        answer: 0,
+        fact: 'כרמל נושא את השם האמצעי הנרי (על שם סבו הנרי), ושני הנינים קאי אריה (בנו של תומר) ואורי אריה (בנו של דור) נושאים שם אמצעי על שם סבא אריה הופמן.'
+      },
+      {
+        q: 'באיזה יישוב מתגורר ענף כרמל הופמן, ובאילו יישובים ענפי הראל וכנרת?',
+        options: ['כרמל בשוהם, הראל בצרופה, כנרת במפלסים', 'כרמל בקיבוץ מפלסים, הראל בשוהם, כנרת בצרופה', 'כרמל בכפר סבא, הראל ברמת גן, כנרת בחיפה', 'כרמל בגבעת שמואל, הראל במודיעין, כנרת בעתלית'],
+        answer: 1,
+        fact: 'משפחת כרמל גרה בקיבוץ מפלסים (ומורן בגבעת שמואל), משפחת הראל בשוהם ומשפחת כנרת במושב צרופה.'
+      },
+      {
+        q: 'מהו פרויקט ההנצחה שבמסגרתו הונחו לוחות זיכרון למוניש, מארי והנרי במדרכות המבורג?',
+        options: ['שדרת העצים העירונית', 'פרויקט אבני נגף', 'לוח השמות בבית העירייה', 'אנדרטת הנמל'],
+        answer: 1,
+        fact: 'בפרויקט אבני הנגף (Stolpersteine) מונחות אבני פליז במדרכות מול הבתים והעסקים שבהם חיו ועבדו נרדפי הנאצים.'
+      },
+      {
+        q: 'לאיזו מדינה ניטרלית הצליח לברוח אחיה של סלומאה (היינריך ואגשל) מהולנד ב-1942 וכך שרד את השואה?',
+        options: ['שוודיה', 'פורטוגל', 'שווייץ', 'ארגנטינה'],
+        answer: 2,
+        fact: 'היינריך ואגשל היגר להולנד ב-1933, וב-1942 הצליח להימלט ממנה לשווייץ ושם שרד.'
+      },
+      {
+        q: 'מה היה שם נעוריה של סבתא-רבתא סלומאה (אשתו של הנרי הופמן)?',
+        options: ['צור', 'ואגשל', 'רוזל', 'נוסבאום'],
+        answer: 1,
+        fact: 'סלומאה נולדה לבית ואגשל (Wagschal) בקרקוב, ונישאה להנרי הופמן בשנת 1934.'
+      },
+      {
+        q: 'באיזו שנה נישאו אריה (ליאו) ועדינה הופמן?',
+        options: ['1955', '1960', '1965', '1970'],
+        answer: 1,
+        fact: 'אריה ועדינה (לבית רוזל) נישאו במרץ 1960, ושנה לאחר מכן נולד בנם הבכור שרון.'
+      },
+      {
+        q: 'לאיזו מדינה מוגשת הבקשה המשפחתית לאזרחות ודרכון זר, ותחת איזה סעיף בחוק?',
+        options: ['פולין — סעיף 5', 'גרמניה — סעיף 15 לחוק האזרחות', 'אוסטריה — סעיף 58', 'גרמניה — סעיף 116 בלבד'],
+        answer: 1,
+        fact: 'הבקשה מוגשת לשגרירות גרמניה בתל אביב לפי סעיף 15 לחוק האזרחות הגרמני (StAG), המיועד לצאצאי נרדפי המשטר הנאצי.'
+      },
+      {
+        q: 'כמה מבקשים (ילדים ונכדים של אריה) נכללו בבקשה המשפחתית הראשונית לשגרירות?',
+        options: ['10 מבקשים', '15 מבקשים', '20 מבקשים', '8 מבקשים'],
+        answer: 1,
+        fact: 'בשאלון הראשוני לשגרירות נכללו 4 ילדיו של אריה ו-11 נכדיו — 15 מבקשים בסך הכול.'
+      },
+
+      // === 21-27: שאלות מאושרות מהרשימה (1-7) ===
+      {
+        q: 'מי היו הוריה של סבתא-רבתא-רבתא מארי צילי צור לפי עץ המשפחה?',
+        options: ['אברהם ורחלה צור', 'יעקב ורבקה צור', 'הנרי וסלומאה צור', 'מנחם ולאה צור'],
+        answer: 1,
+        fact: 'בעץ המשפחה מופיעים יעקב ורבקה (ריפקה) צור כהוריה של מארי צילי.'
+      },
+      {
+        q: 'באיזה עשור נולדו מוניש ומארי הופמן, המייסדים בגרמניה?',
+        options: ['שנות ה-60 של המאה ה-19', 'שנות ה-80 של המאה ה-19', 'העשור הראשון של המאה ה-20', 'שנות ה-90 של המאה ה-19'],
+        answer: 1,
+        fact: 'מוניש נולד ביוני 1881 ומארי נולדה באפריל 1882.'
+      },
+      {
+        q: 'לאיזו עיר שכנה להמבורג עברו מוניש ומארי לאחר נישואיהם בלייפציג, ושם נולדו חמישה מילדיהם?',
+        options: ['ברלין', 'אלטונה', 'הנובר', 'ליבק'],
+        answer: 1,
+        fact: 'לאחר שנולדו ארנה והנרי בלייפציג, עברה המשפחה לאלטונה (כיום חלק מהמבורג), שם נולדו לנה, ברטה, ניטה, הלה ומנפרד.'
+      },
+      {
+        q: 'באיזו שנה נולד סבא-רבא הנרי הופמן בלייפציג?',
+        options: ['1904', '1906', '1909', '1914'],
+        answer: 2,
+        fact: 'הנרי היינץ הופמן נולד בלייפציג ב-3 בספטמבר 1909.'
+      },
+      {
+        q: 'מי הייתה בתם הבכורה של מוניש ומארי הופמן?',
+        options: ['לנה', 'ברטה', 'ארנה', 'ניטה'],
+        answer: 2,
+        fact: 'ארנה (ילידת 1908 בלייפציג) הייתה הבכורה מבין שבעת ילדיהם של מוניש ומארי.'
+      },
+      {
+        q: 'מי היה בנם הצעיר ביותר של מוניש ומארי הופמן?',
+        options: ['הנרי', 'מנפרד', 'יעקב', 'וילי'],
+        answer: 1,
+        fact: 'מנפרד, יליד אוקטובר 1927, היה בן הזקונים של מוניש ומארי.'
+      },
+      {
+        q: 'מה היו שמות הוריה של סבתא-רבתא סלומאה, שהיגרו מקרקוב להמבורג?',
+        options: ['מוניש ומארי ואגשל', 'אברהם ורחלה ואגשל', 'יעקב ולאה ואגשל', 'היינריך ורוזי ואגשל'],
+        answer: 1,
+        fact: 'אברהם ורחלה ואגשל נישאו בקרקוב ב-1906 והיגרו עם ילדיהם סלומאה ויעקב להמבורג.'
+      },
+
+      // === 28-37: שאלות 8-17 המאושרות ===
+      {
+        q: 'איזה סוג חנות ניהלה משפחת ואגשל בהמבורג?',
+        options: ['חנות ספרים ועיתונים', 'חנות סדקית, אביזרי אופנה ומוצרי עור', 'חנות רהיטים ועץ', 'מסעדה כשרה'],
+        answer: 1,
+        fact: 'רחלה ואברהם ואגשל ניהלו בהמבורג חנות לאביזרי אופנה, סדקית ומוצרי עור.'
+      },
+      {
+        q: 'באיזה בית ספר יהודי בהמבורג למדו אחיה של סלומאה (יעקב והיינריך ואגשל)?',
+        options: ['גימנסיה הרצליה', 'בית הספר תלמוד תורה', 'הישיבה המרכזית של ברלין', 'בית הספר הריאלי'],
+        answer: 1,
+        fact: 'הבנים יעקב והיינריך למדו בבית הספר היהודי הידוע ״תלמוד תורה״ בהמבורג ולאחר מכן קיבלו הכשרה מסחרית.'
+      },
+      {
+        q: 'מה היה מקצועו הרשמי של הנרי הופמן לפני שניהל את סניף תיקון הנעליים?',
+        options: ['רואה חשבון', 'פקיד מסחר', 'עורך דין', 'רופא שיניים'],
+        answer: 1,
+        fact: 'במסמכי ההיסטוריה של המבורג מתואר הנרי כפקיד מסחר שלמד והשתלב בעסקי העור והנעליים.'
+      },
+      {
+        q: 'באיזו שנה נישאו הנרי הופמן וסלומאה ואגשל בהמבורג?',
+        options: ['1930', '1932', '1934', '1937'],
+        answer: 2,
+        fact: 'הנרי וסלומאה נישאו בהמבורג באפריל 1934.'
+      },
+      {
+        q: 'מאיזו תחנת רכבת בהמבורג יצאה רכבת הגירוש של המשפחה ב-28 באוקטובר 1938?',
+        options: ['התחנה המרכזית של ברלין', 'תחנת אלטונה', 'תחנת הרבורג', 'תחנת דאמטור'],
+        answer: 1,
+        fact: 'בערב ה-28 באוקטובר 1938 הוסעו המגורשים לתחנת הרכבת באלטונה ומשם ברכבת לגבול הפולני.'
+      },
+      {
+        q: 'עם מי התחתנה סלומאה בפולין לאחר המלחמה, לפני העלייה לישראל?',
+        options: ['משה כהן', 'אברהם נוסבאום', 'יצחק לוי', 'דוד רוזן'],
+        answer: 1,
+        fact: 'לאחר המלחמה נישאה סלומאה לאברהם נוסבאום, ובשנת 1950 עלו יחד עם ליאו לישראל.'
+      },
+      {
+        q: 'באיזו עיר נמל בפולין גרו סלומאה ואברהם נוסבאום לפני שעלו לישראל?',
+        options: ['גדנסק', 'שטטין', 'לודז׳', 'ורוצלב'],
+        answer: 1,
+        fact: 'סלומאה ואברהם עברו לעיר שטטין (Szczecin) בצפון-מערב פולין לפני עלייתם ארצה.'
+      },
+      {
+        q: 'איזה עסק קטן פתחו סלומאה ואברהם נוסבאום בשטטין אחרי המלחמה?',
+        options: ['סנדלרייה', 'חנות לבגדי גברים', 'מאפייה', 'חנות מכולת'],
+        answer: 1,
+        fact: 'בביוגרפיה של סלומאה מתועד שהם פתחו בשטטין חנות קטנה לבגדי גברים.'
+      },
+      {
+        q: 'באיזו עיר בישראל נולדו שלושת הבנים של אריה ועדינה — שרון, כרמל והראל?',
+        options: ['רמת גן', 'כפר סבא', 'פתח תקווה', 'תל אביב'],
+        answer: 1,
+        fact: 'שרון (1961), כרמל (1963) והראל (1967) נולדו כולם בכפר סבא.'
+      },
+      {
+        q: 'באיזו עיר בישראל נולדה בת הזקונים של אריה ועדינה — כנרת?',
+        options: ['כפר סבא', 'רמת גן', 'חיפה', 'ירושלים'],
+        answer: 1,
+        fact: 'כנרת הופמן מזרחי נולדה ברמת גן בנובמבר 1972.'
+      },
+
+      // === 38-45: 8 שאלות חדשות ברמת קושי גבוהה יותר (במקום 18-25 הקלות) ===
+      {
+        q: 'היכן עבד יעקב ואגשל (אחיה של סלומאה) כפקיד לפני שפוטר ב-1936 בשל היותו יהודי?',
+        options: ['בבנק הלאומי של גרמניה', 'בתיאטרון העירוני של המבורג', 'בנמל המבורג', 'בבית העירייה של אלטונה'],
+        answer: 1,
+        fact: 'יעקב ואגשל עבד כפקיד בתיאטרון של המבורג (Hamburg Playhouse) עד 1936, אז פוטר והצטרף לעסק של הוריו.'
+      },
+      {
+        q: 'מדוע ניצל יעקב ואגשל מגירוש ה״פולנאקציון״ בבוקר ה-28 באוקטובר 1938?',
+        options: ['הוא התחבא במרתף השכנים', 'הוא שהה במקרה מחוץ לבית באותו בוקר', 'הייתה לו אזרחות שווייצרית', 'הוא כבר הפליג באונייה לארץ ישראל'],
+        answer: 1,
+        fact: 'יעקב ניצל מהמעצר כי היה במקרה מחוץ לבית באותו בוקר, ובהמשך דאג לחיסול העסק ולאריזת חפצי הוריו לפני שהצטרף אליהם ב-1939.'
+      },
+      {
+        q: 'לאיזו עיר מרכזית בפולין הצליחו סלומאה והנרי להגיע ממחנה הגבול בזבונשין לפני פרוץ המלחמה?',
+        options: ['ורשה', 'קרקוב', 'לובלין', 'ביאליסטוק'],
+        answer: 1,
+        fact: 'סלומאה והנרי הצליחו לצאת ממחנה הגבול בזבונשין והגיעו לקרקוב (עיר הולדתה של סלומאה), שם שהו עד פרוץ המלחמה.'
+      },
+      {
+        q: 'כמעט כמה יהודים ממוצא פולני בהמבורג גורשו יחד עם משפחת הופמן ב-28 באוקטובר 1938?',
+        options: ['כ-100 יהודים', 'כ-1,000 יהודים', 'כ-5,000 יהודים', 'כ-10,000 יהודים'],
+        answer: 1,
+        fact: 'מתוך כ-17,000 מגורשים מכל גרמניה, כ-1,000 יהודים ממוצא פולני גורשו מהמבורג באותו יום.'
+      },
+      {
+        q: 'לאיזו כיכר מרכזית בהמבורג עברה משפחת ואגשל ב-1933 ופתחה בה חנות לכלים ומציאות?',
+        options: ['כיכר אלכסנדרפלאץ', 'כיכר גרוסנוימרקט', 'כיכר מאריינפלאץ', 'כיכר הרכבת'],
+        answer: 1,
+        fact: 'ב-1933 עברו אברהם ורחלה ואגשל ל-Grossneumarkt 14 ופתחו חנות מציאות סמוך לביתם.'
+      },
+      {
+        q: 'באיזה תחום מסחרי עסק היינריך ואגשל (אחיה של סלומאה) בהמבורג לפני שברח להולנד ב-1933?',
+        options: ['ייבוא קפה ותה', 'סחר בעורות ופרוות', 'תעשיית הברזל', 'ספנות ולוגיסטיקה'],
+        answer: 1,
+        fact: 'היינריך ואגשל התמחה ועבד כעוזר סוחר בתחום העורות והפרוות בחברת הייבוא-ייצוא של יעקב דרוקר.'
+      },
+      {
+        q: 'באיזה רחוב בהמבורג-איימסביטל התגוררו מוניש ומארי הופמן בשנות ה-30 לפני הגירוש?',
+        options: ['רחוב בונדסשטראסה 31', 'רחוב אונטן דן לינדן 12', 'רחוב קולונאדן 1', 'רחוב פלורה 80'],
+        answer: 0,
+        fact: 'בתיעוד ההיסטורי מופיעה כתובתם המאוחרת של מוניש ומארי בהמבורג ב-Bundesstraße 31.'
+      },
+      {
+        q: 'איזה סימן מזהה נדרשו סלומאה והנרי לענוד בקרקוב לאחר הכיבוש הגרמני בספטמבר 1939?',
+        options: ['תג ירוק על הכובע', 'סרט זרוע לבן עם מגן דוד כחול', 'כובע צהוב', 'סיכת ברזל'],
+        answer: 1,
+        fact: 'לפי הצו הגרמני בפולין הכבושה, נדרשו יהודי קרקוב לענוד סרט זרוע לבן עם מגן דוד כחול.'
+      },
+
+      // === 46-50: שאלות 26-30 המאושרות ===
+      {
+        q: 'באיזה רובע מרכזי בהמבורג מונחת אבן הנגף לזכרו של הנרי הופמן (ברחוב קולונאדן 44)?',
+        options: ['רובע הרבורג', 'המבורג-מיטה', 'ברגדורף', 'ואנדסבק'],
+        answer: 1,
+        fact: 'רחוב קולונאדן 44 נמצא בלב המבורג-מיטה (נוישטאדט), ושם מונחת אבן הנגף של הנרי.'
+      },
+      {
+        q: 'באיזה רובע בהמבורג מונחות אבני הנגף של מוניש ומארי הופמן?',
+        options: ['אלטונה', 'הרבורג', 'סנט פאולי', 'בארמבק'],
+        answer: 1,
+        fact: 'אבני הנגף לזכר מוניש ומארי הונחו ברובע הרבורג (Schloßmühlendamm 10), מול מקום עבודתם.'
+      },
+      {
+        q: 'לאיזה מחנה עבודה וריכוז ליד קרקוב נשלחה סלומאה לאחר חיסול גטו קרקוב במרץ 1943?',
+        options: ['מיידאנק', 'מחנה פלאשוב', 'טרבלינקה', 'ברגן-בלזן'],
+        answer: 1,
+        fact: 'סלומאה הופרדה מבעלה הנרי בחיסול הגטו במרץ 1943 ונשלחה לעבודת כפייה בסנדלרייה במחנה פלאשוב.'
+      },
+      {
+        q: 'איזה צבא שחרר את סלומאה ממחנה ליכטנוורדן ב-8 במאי 1945?',
+        options: ['הצבא האמריקאי', 'הצבא הבריטי', 'הצבא הסובייטי', 'הצבא הקנדי'],
+        answer: 2,
+        fact: 'ב-8 במאי 1945 שוחררה סלומאה על ידי כוחות הצבא הסובייטי, ומשם חזרה לקרקוב והתאחדה עם ליאו.'
+      },
+      {
+        q: 'לאן התגלגלה החנות של מוניש ומארי בהרבורג ב-10 בנובמבר 1938, כשבועיים אחרי הגירוש?',
+        options: ['נמכרה לשותף גרמני', 'נבזזה ונהרסה בליל הבדולח', 'הוסבה לבית ספר', 'נשרפה בשריפה מקרית'],
+        answer: 1,
+        fact: 'באירועי ליל הבדולח ב-10 בנובמבר 1938 נבזזה החנות שלהם בהרבורג.'
+      }
+    ];
+
+    const AVATARS = ['🦁', '🧭', '✈️', '👑', '🦊', '🦉', '🌟', '🎉', '🧳', '🍀', '🎸', '🐬'];
+    const HEBREW_LETTERS = ['א', 'ב', 'ג', 'ד'];
+    const QUESTION_DURATION = 60;
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 24;
+    const MQTT_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+    const CANONICAL_APP_URL = 'https://hoffman-family-quiz.netlify.app/';
+
+    // =========================================================================
+    // 2. APPLICATION STATE & CROSS-DEVICE SYNC
+    // =========================================================================
+    const state = {
+      view: 'home',
+      isAdmin: false,
+      isSoloMode: false,
+      adminPin: '2507',
+      soundEnabled: true,
+      roomCode: '',
+      activeQuizTitle: 'שאלון אקראי — 10 שאלות זהות לכולם',
+      activeQuestionIndices: [],
+      questions: [],
+      selectedAvatar: AVATARS[0],
+      myPlayerId: null,
+      players: [], // { id, name, avatar, isBot, score, streak, correctCount, totalLockTime, answeredCount, locked, selectedIndex, lockTimeSec, answersHistory: [] }
+      currentQuestionIndex: 0,
+      selectedOptionTemp: null,
+      timeLeft: QUESTION_DURATION,
+      roundEndTs: 0,
+      timerInterval: null,
+      botTimeouts: [],
+      isAdvancing: false,
+      scoredQIdx: -1,
+      revealReason: '',
+      activeBrokerIdx: 0,
+      channel: null,
+      mqttClient: null,
+      mqttFailoverTimer: null,
+      seenMsgIds: new Set(),
+      syncStatus: 'offline'
+    };
+
+    const SESSION_KEY = 'hoffman_quiz_active_session_v5';
+    function saveActiveSession() {
+      try {
+        if (!state.roomCode || state.view === 'home') {
+          sessionStorage.removeItem(SESSION_KEY);
+          return;
+        }
+        const me = state.players.find(p => p.id === state.myPlayerId) || state.pendingMe;
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+          roomCode: state.roomCode,
+          isAdmin: state.isAdmin,
+          activeBrokerIdx: state.activeBrokerIdx,
+          myPlayerId: state.myPlayerId,
+          name: me ? me.name : '',
+          avatar: me ? me.avatar : state.selectedAvatar,
+          activeQuestionIndices: state.activeQuestionIndices,
+          answersHistory: me && me.answersHistory ? me.answersHistory : []
+        }));
+      } catch (e) {}
+    }
+
+    function clearActiveSession() {
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    }
+
+    function loadActiveSession() {
+      try {
+        const raw = sessionStorage.getItem(SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    function safeStorageGet(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeStorageSet(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) {}
+    }
+
+    function generateRoomCode() {
+      return 'HOF' + Math.floor(100 + Math.random() * 900);
+    }
+
+    function pickRandomTenQuestions() {
+      const indices = QUESTION_BANK.map((_, i) => i);
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = indices[i];
+        indices[i] = indices[j];
+        indices[j] = tmp;
+      }
+      const chosenIndices = indices.slice(0, 10);
+      state.activeQuestionIndices = chosenIndices;
+      state.questions = chosenIndices.map(i => QUESTION_BANK[i]);
+      state.activeQuizTitle = 'שאלון אקראי — 10 שאלות זהות לכולם';
+    }
+
+    function setSyncBadge(status) {
+      state.syncStatus = status;
+      const badge = document.getElementById('syncStatusBadge');
+      const dot = document.getElementById('syncStatusDot');
+      const text = document.getElementById('syncStatusText');
+      if (!state.roomCode || state.view === 'home') {
+        badge.classList.add('hidden');
+        badge.classList.remove('inline-flex');
+        return;
+      }
+      badge.classList.remove('hidden');
+      badge.classList.add('inline-flex');
+      if (status === 'live') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        text.textContent = 'מסונכרן בין מכשירים';
+      } else if (status === 'connecting') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        text.textContent = 'מתחבר לסנכרון...';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        text.textContent = 'מצב מקומי';
+      }
+    }
+
+    function getRoomBaseTopic() {
+      return 'hoffman/quiz/v5/' + state.roomCode.replace(/[^A-Z0-9]/gi, '');
+    }
+
+    function closeSyncConnections() {
+      if (state.channel) {
+        try { state.channel.close(); } catch (e) {}
+        state.channel = null;
+      }
+      if (state.mqttFailoverTimer) {
+        clearTimeout(state.mqttFailoverTimer);
+        state.mqttFailoverTimer = null;
+      }
+      if (state.mqttClient) {
+        try { state.mqttClient.end(true); } catch (e) {}
+        state.mqttClient = null;
+      }
+    }
+
+    function connectMqttBroker(brokerIdx) {
+      if (!state.roomCode || typeof mqtt === 'undefined') {
+        setSyncBadge('local');
+        return;
+      }
+      if (state.mqttClient) {
+        try { state.mqttClient.end(true); } catch (e) {}
+        state.mqttClient = null;
+      }
+      const url = MQTT_BROKERS[brokerIdx % MQTT_BROKERS.length];
+      setSyncBadge('connecting');
+
+      try {
+        const clientId = 'hof_' + (state.isAdmin ? 'adm_' : 'plr_') + Math.random().toString(16).slice(2, 10);
+        const client = mqtt.connect(url, {
+          clientId: clientId,
+          clean: true,
+          keepalive: 30,
+          reconnectPeriod: 2000,
+          connectTimeout: 6000
+        });
+        state.mqttClient = client;
+
+        state.activeBrokerIdx = brokerIdx % MQTT_BROKERS.length;
+        // Only Admin initiates broker failover so players never split onto a different broker
+        if (state.mqttFailoverTimer) clearTimeout(state.mqttFailoverTimer);
+        if (state.isAdmin && brokerIdx === 0) {
+          state.mqttFailoverTimer = setTimeout(() => {
+            if (state.mqttClient === client && !client.connected) {
+              connectMqttBroker(1);
+              if (state.view === 'admin') renderAdminRoomInfo();
+            }
+          }, 6500);
+        }
+
+        client.on('connect', () => {
+          if (state.mqttFailoverTimer) {
+            clearTimeout(state.mqttFailoverTimer);
+            state.mqttFailoverTimer = null;
+          }
+          setSyncBadge('live');
+          const base = getRoomBaseTopic();
+          client.subscribe([base + '/state', base + '/events'], { qos: 1 }, () => {
+            if (state.isAdmin) {
+              broadcastRoomState();
+            } else if (state.pendingMe && (state.view === 'lobby' || state.view === 'question')) {
+              broadcast('PLAYER_JOIN', {
+                id: state.pendingMe.id,
+                name: state.pendingMe.name,
+                avatar: state.pendingMe.avatar
+              });
+            }
+          });
+        });
+
+        client.on('message', (topic, buf) => {
+          try {
+            const raw = typeof buf === 'string' ? buf : buf.toString('utf8');
+            if (!raw) return;
+            const msg = JSON.parse(raw);
+            processSyncMessage(msg);
+          } catch (e) {}
+        });
+
+        client.on('reconnect', () => setSyncBadge('connecting'));
+        client.on('offline', () => setSyncBadge('connecting'));
+        client.on('error', () => setSyncBadge('connecting'));
+      } catch (e) {
+        setSyncBadge('local');
+      }
+    }
+
+    function initSyncChannels() {
+      closeSyncConnections();
+      if (!state.roomCode) return;
+
+      // 1. Same-browser BroadcastChannel (instant between local tabs)
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          state.channel = new BroadcastChannel('hoffman_quiz_v5_' + state.roomCode);
+          state.channel.onmessage = (ev) => processSyncMessage(ev.data);
+        }
+      } catch (e) {
+        state.channel = null;
+      }
+
+      // 2. Real-time MQTT over Secure WebSockets (works across all phones/desktops in <100ms)
+      connectMqttBroker(state.activeBrokerIdx || 0);
+    }
+
+    function compactPlayersForSync() {
+      return state.players.map(p => ({
+        id: p.id,
+        name: p.name,
+        avatar: p.avatar,
+        isBot: !!p.isBot,
+        score: p.score,
+        streak: p.streak,
+        correctCount: p.correctCount,
+        totalLockTime: p.totalLockTime,
+        answeredCount: p.answeredCount,
+        locked: !!p.locked,
+        selectedIndex: p.selectedIndex,
+        lockTimeSec: p.lockTimeSec
+      }));
+    }
+
+    function broadcastRoomState() {
+      if (!state.isAdmin || !state.roomCode) return;
+      state.stateVersion = (state.stateVersion || 0) + 1;
+      const payload = {
+        v: state.stateVersion,
+        phase: state.view,
+        qIdx: state.currentQuestionIndex,
+        timeLeft: state.timeLeft,
+        roundEndTs: state.roundEndTs,
+        revealReason: state.revealReason || '',
+        qIndices: state.activeQuestionIndices,
+        players: compactPlayersForSync()
+      };
+      if (state.activeQuestionIndices.length !== 10) {
+        payload.customQ = state.questions.map(q => ({ q: q.q, o: q.options, a: q.answer, f: q.fact }));
+      }
+      const msg = {
+        msgId: 'st_' + state.stateVersion + '_' + Date.now(),
+        senderId: 'admin',
+        type: 'ROOM_STATE',
+        payload: payload
+      };
+      state.seenMsgIds.add(msg.msgId);
+
+      if (state.channel) {
+        try { state.channel.postMessage(msg); } catch (e) {}
+      }
+      if (state.mqttClient && state.mqttClient.connected) {
+        try {
+          state.mqttClient.publish(getRoomBaseTopic() + '/state', JSON.stringify(msg), { qos: 1, retain: true });
+        } catch (e) {}
+      }
+    }
+
+    function broadcast(type, payload) {
+      if (!state.roomCode) return;
+      const msg = {
+        msgId: (state.myPlayerId || 'admin') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        senderId: state.myPlayerId || 'admin',
+        type: type,
+        payload: payload
+      };
+      state.seenMsgIds.add(msg.msgId);
+
+      if (state.channel) {
+        try { state.channel.postMessage(msg); } catch (e) {}
+      }
+      if (state.mqttClient && state.mqttClient.connected) {
+        try {
+          state.mqttClient.publish(getRoomBaseTopic() + '/events', JSON.stringify(msg), { qos: 1, retain: false });
+        } catch (e) {}
+      }
+    }
+
+    function applySyncedQuestions(payload) {
+      if (Array.isArray(payload.qIndices) && payload.qIndices.length === 10) {
+        state.activeQuestionIndices = payload.qIndices;
+        state.questions = payload.qIndices.map(i => QUESTION_BANK[i]);
+      } else if (Array.isArray(payload.customQ) && payload.customQ.length > 0) {
+        state.activeQuestionIndices = [];
+        state.questions = payload.customQ.map(item => ({
+          q: item.q, options: item.o, answer: item.a, fact: item.f
+        }));
+      }
+    }
+
+    function processSyncMessage(msg) {
+      if (!msg || !msg.type || !msg.msgId) return;
+      if (state.seenMsgIds.has(msg.msgId)) return;
+      state.seenMsgIds.add(msg.msgId);
+      if (state.seenMsgIds.size > 500) {
+        state.seenMsgIds.delete(state.seenMsgIds.values().next().value);
+      }
+
+      if (msg.type === 'PLAYER_JOIN' && state.isAdmin) {
+        const p = msg.payload;
+        if (!state.players.some(x => x.id === p.id)) {
+          state.players.push(createPlayerObj(p.id, p.name, p.avatar, false));
+          if (state.view === 'admin') renderAdminLobby();
+          else if (state.view === 'question') renderLockStatusStrip();
+          showToast(p.avatar + ' ' + p.name + ' הצטרף/ה למשחק!');
+          playSound('join');
+        }
+        broadcastRoomState();
+      } else if (msg.type === 'ROOM_STATE' && !state.isAdmin) {
+        const pl = msg.payload;
+        applySyncedQuestions(pl);
+
+        const sameQ = (state.view === 'question' && pl.phase === 'question' && pl.qIdx === state.currentQuestionIndex);
+        const oldById = {};
+        state.players.forEach(p => { oldById[p.id] = p; });
+
+        state.players = (pl.players || []).map(sp => {
+          const prev = oldById[sp.id];
+          const merged = Object.assign(createPlayerObj(sp.id, sp.name, sp.avatar, sp.isBot), sp, {
+            answersHistory: prev ? prev.answersHistory : []
+          });
+          // Never clobber a lock that already happened locally on the SAME question!
+          if (sameQ && prev && prev.locked && !merged.locked) {
+            merged.locked = true;
+            merged.selectedIndex = prev.selectedIndex;
+            merged.lockTimeSec = prev.lockTimeSec;
+          }
+          return merged;
+        });
+
+        if (state.myPlayerId && !state.players.some(p => p.id === state.myPlayerId) && state.pendingMe) {
+          state.players.push(state.pendingMe);
+        }
+
+        if (pl.phase === 'ended') {
+          if (!state.isAdmin) {
+            clearTimers();
+            closeSyncConnections();
+            clearActiveSession();
+            state.roomCode = '';
+            switchView('home');
+            showToast('עומר (המנהל) סיים את השאלון לכל המכשירים');
+          }
+        } else if (pl.phase === 'admin' && state.view === 'lobby') {
+          renderPlayerLobby();
+        } else if (pl.phase === 'question') {
+          if (state.view === 'lobby') {
+            state.isSoloMode = false;
+            startQuestionPhase(pl.qIdx || 0, pl.roundEndTs);
+          } else if (state.view === 'reveal') {
+            if (pl.qIdx > state.currentQuestionIndex) {
+              clearTimers();
+              startQuestionPhase(pl.qIdx, pl.roundEndTs);
+            }
+          } else if (state.view === 'question') {
+            if (pl.qIdx > state.currentQuestionIndex && !state.isAdvancing) {
+              state.isAdvancing = true;
+              clearTimers();
+              finalizeRoundScores();
+              startQuestionPhase(pl.qIdx, pl.roundEndTs);
+            } else {
+              if (pl.roundEndTs) syncRoundEndTs(pl.roundEndTs);
+              renderLockStatusStrip();
+              checkAllPlayersLocked();
+            }
+          }
+        } else if (pl.phase === 'reveal') {
+          if (state.view === 'question' || state.view === 'lobby') {
+            clearTimers();
+            state.isAdvancing = true;
+            state.currentQuestionIndex = pl.qIdx || 0;
+            if (state.view === 'question') finalizeRoundScores();
+            state.revealReason = pl.revealReason || 'חשיפת התשובה וההסבר';
+            showRevealScreen();
+          }
+        } else if (pl.phase === 'results' && state.view !== 'results') {
+          clearTimers();
+          if (state.view === 'question') finalizeRoundScores();
+          showResultsView();
+        }
+      } else if (msg.type === 'GAME_START' && !state.isAdmin) {
+        state.scoredQIdx = -1;
+        applySyncedQuestions(msg.payload);
+        state.players = (msg.payload.players || []).map(sp =>
+          Object.assign(createPlayerObj(sp.id, sp.name, sp.avatar, sp.isBot), sp)
+        );
+        state.isSoloMode = false;
+        startQuestionPhase(0, msg.payload.roundEndTs);
+      } else if (msg.type === 'PLAYER_LOCK') {
+        const { qIdx, playerId, selectedIndex, lockTimeSec } = msg.payload;
+        if (typeof qIdx === 'number' && qIdx !== state.currentQuestionIndex) return;
+        const target = state.players.find(p => p.id === playerId);
+        if (target && !target.locked) {
+          target.locked = true;
+          target.selectedIndex = selectedIndex;
+          target.lockTimeSec = lockTimeSec;
+          if (state.view === 'question') {
+            renderLockStatusStrip();
+            if (state.isAdmin) {
+              const allLockedNow = state.players.length > 0 && state.players.every(p => p.locked);
+              if (!allLockedNow) broadcastRoomState();
+            }
+            checkAllPlayersLocked();
+          }
+        }
+      } else if (msg.type === 'REVEAL_ANSWER' && !state.isAdmin) {
+        if (state.view === 'question' && !state.isAdvancing && msg.payload.qIdx >= state.currentQuestionIndex) {
+          state.isAdvancing = true;
+          clearTimers();
+          state.currentQuestionIndex = msg.payload.qIdx;
+          state.revealReason = msg.payload.reason || 'חשיפת התשובה';
+          finalizeRoundScores();
+          showRevealScreen();
+        }
+      } else if (msg.type === 'ADVANCE_ROUND' && !state.isAdmin) {
+        const nextIdx = msg.payload.nextIndex;
+        if ((state.view === 'question' || state.view === 'reveal') && nextIdx > state.currentQuestionIndex) {
+          clearTimers();
+          if (state.view === 'question') finalizeRoundScores();
+          if (nextIdx >= state.questions.length) {
+            showResultsView();
+          } else {
+            startQuestionPhase(nextIdx, msg.payload.roundEndTs);
+          }
+        }
+      } else if (msg.type === 'END_GAME') {
+        if (!state.isAdmin) {
+          clearTimers();
+          closeSyncConnections();
+          clearActiveSession();
+          state.roomCode = '';
+          switchView('home');
+          showToast('עומר (המנהל) סיים את השאלון לכל המכשירים');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 3. WEB AUDIO SYNTHESIZED SOUND EFFECTS
+    // =========================================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!state.soundEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch (e) { return null; }
+    }
+
+    function playTone(freq, duration, type, gainVal, delay) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const start = ctx.currentTime + (delay || 0);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(gainVal || 0.1, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + duration);
+      } catch (e) {}
+    }
+
+    function playSound(kind) {
+      if (!state.soundEnabled) return;
+      if (kind === 'click') playTone(520, 0.07, 'triangle', 0.08, 0);
+      else if (kind === 'lock') {
+        playTone(620, 0.08, 'sine', 0.1, 0);
+        playTone(880, 0.12, 'sine', 0.1, 0.07);
+      } else if (kind === 'tick') playTone(440, 0.04, 'square', 0.035, 0);
+      else if (kind === 'correct') {
+        playTone(523.25, 0.12, 'triangle', 0.12, 0);
+        playTone(659.25, 0.12, 'triangle', 0.12, 0.1);
+        playTone(783.99, 0.25, 'triangle', 0.14, 0.2);
+      } else if (kind === 'wrong') {
+        playTone(280, 0.18, 'sawtooth', 0.08, 0);
+        playTone(210, 0.28, 'sawtooth', 0.08, 0.16);
+      } else if (kind === 'join') {
+        playTone(587, 0.09, 'sine', 0.08, 0);
+        playTone(784, 0.14, 'sine', 0.08, 0.08);
+      } else if (kind === 'fanfare') {
+        playTone(523.25, 0.14, 'triangle', 0.12, 0);
+        playTone(659.25, 0.14, 'triangle', 0.12, 0.12);
+        playTone(783.99, 0.14, 'triangle', 0.12, 0.24);
+        playTone(1046.5, 0.45, 'triangle', 0.15, 0.36);
+      }
+    }
+
+    // =========================================================================
+    // 4. HELPERS
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message) {
+      const box = document.getElementById('toastBox');
+      const content = document.getElementById('toastContent');
+      content.textContent = message;
+      box.classList.remove('opacity-0', 'translate-y-4');
+      box.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', 'translate-y-4');
+        box.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMsg);
+      } catch (e) {
+        showToast('לא ניתן להעתיק אוטומטית — סמן והעתק ידנית');
+      }
+    }
+
+    function createPlayerObj(id, name, avatar, isBot) {
+      return {
+        id: id,
+        name: name,
+        avatar: avatar,
+        isBot: !!isBot,
+        score: 0,
+        streak: 0,
+        correctCount: 0,
+        totalLockTime: 0,
+        answeredCount: 0,
+        locked: false,
+        selectedIndex: null,
+        lockTimeSec: QUESTION_DURATION,
+        answersHistory: []
+      };
+    }
+
+    function clearTimers() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      state.botTimeouts.forEach(t => clearTimeout(t));
+      state.botTimeouts = [];
+    }
+
+    function switchView(viewName) {
+      clearTimers();
+      state.view = viewName;
+      const views = ['viewHome', 'viewAdmin', 'viewLobby', 'viewQuestion', 'viewReveal', 'viewResults'];
+      const map = {
+        home: 'viewHome',
+        admin: 'viewAdmin',
+        lobby: 'viewLobby',
+        question: 'viewQuestion',
+        reveal: 'viewReveal',
+        results: 'viewResults'
+      };
+      views.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', id !== map[viewName]);
+      });
+
+      const badge = document.getElementById('headerRoomBadge');
+      const codeText = document.getElementById('headerRoomCodeText');
+      if (state.roomCode && viewName !== 'home') {
+        badge.classList.remove('hidden');
+        badge.classList.add('inline-flex');
+        codeText.textContent = state.roomCode;
+      } else {
+        badge.classList.add('hidden');
+        badge.classList.remove('inline-flex');
+      }
+
+      setSyncBadge(state.syncStatus);
+      document.getElementById('headerAdminLabel').textContent = state.isAdmin ? 'פאנל מנהל ✓' : 'מנהל (עומר)';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. SHARE LINK BUILDER & URL HASH PARSER
+    // =========================================================================
+    function isPublicHttpHost() {
+      try {
+        const proto = window.location.protocol;
+        const host = window.location.hostname;
+        return (proto === 'https:' || proto === 'http:') && host && host !== 'localhost' && host !== '127.0.0.1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function buildShareUrl() {
+      const params = new URLSearchParams();
+      params.set('code', state.roomCode);
+      if (state.activeQuestionIndices.length === 10) {
+        params.set('q', state.activeQuestionIndices.join(','));
+      }
+      if (state.activeBrokerIdx > 0) {
+        params.set('b', String(state.activeBrokerIdx));
+      }
+      const base = isPublicHttpHost() ? window.location.href.split('#')[0] : CANONICAL_APP_URL;
+      return base + '#' + params.toString();
+    }
+
+    function parseIncomingHash() {
+      try {
+        const hash = (window.location.hash || '').replace(/^#/, '');
+        if (!hash) return;
+        const params = new URLSearchParams(hash);
+        const code = (params.get('code') || '').trim().toUpperCase();
+        const qParam = params.get('q');
+        const bParam = parseInt(params.get('b') || '0', 10);
+        if (!isNaN(bParam) && bParam >= 0 && bParam < MQTT_BROKERS.length) {
+          state.activeBrokerIdx = bParam;
+        }
+        if (code) {
+          document.getElementById('inputJoinCode').value = code;
+          document.getElementById('linkCodeDetectedBadge').classList.remove('hidden');
+        }
+        if (qParam) {
+          const parsedIdx = qParam.split(',').map(n => parseInt(n, 10)).filter(n => !isNaN(n) && n >= 0 && n < QUESTION_BANK.length);
+          if (parsedIdx.length === 10) {
+            state.activeQuestionIndices = parsedIdx;
+            state.questions = parsedIdx.map(i => QUESTION_BANK[i]);
+          }
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 6. HOME & AVATAR RENDERING
+    // =========================================================================
+    function renderAvatarPicker() {
+      const container = document.getElementById('avatarPicker');
+      container.innerHTML = '';
+      AVATARS.forEach(emoji => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isSelected = emoji === state.selectedAvatar;
+        btn.className = 'w-10 h-10 rounded-xl text-xl flex items-center justify-center transition border-2 ' +
+          (isSelected
+            ? 'bg-gold-500/20 border-gold-500 scale-110 shadow-sm'
+            : 'bg-slate-50 border-slate-200 hover:border-slate-300');
+        btn.textContent = emoji;
+        btn.addEventListener('click', () => {
+          state.selectedAvatar = emoji;
+          playSound('click');
+          renderAvatarPicker();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 7. ADMIN PANEL LOGIC (PIN: 2507 + AUTO-ADD OMER)
+    // =========================================================================
+    function openAdminPinModal() {
+      if (state.isAdmin) {
+        openAdminDashboard();
+        return;
+      }
+      document.getElementById('inputAdminPin').value = '';
+      document.getElementById('pinErrorMsg').classList.add('hidden');
+      document.getElementById('modalAdminPin').classList.remove('hidden');
+      setTimeout(() => document.getElementById('inputAdminPin').focus(), 80);
+    }
+
+    function verifyAdminPin() {
+      const entered = document.getElementById('inputAdminPin').value.trim();
+      if (entered === state.adminPin) {
+        state.isAdmin = true;
+        document.getElementById('modalAdminPin').classList.add('hidden');
+        playSound('correct');
+        openAdminDashboard();
+        showToast('ברוך הבא, עומר! צורפת אוטומטית למשחק 👑');
+      } else {
+        playSound('wrong');
+        document.getElementById('pinErrorMsg').classList.remove('hidden');
+      }
+    }
+
+    function openAdminDashboard() {
+      if (!state.roomCode) state.roomCode = generateRoomCode();
+      if (state.questions.length === 0) pickRandomTenQuestions();
+      // Automatically add Omer to the game!
+      if (!state.players.some(p => p.id === 'admin_omer')) {
+        state.players.unshift(createPlayerObj('admin_omer', 'עומר (מנהל)', '👑', false));
+      }
+      state.myPlayerId = 'admin_omer';
+      initSyncChannels();
+      renderAdminRoomInfo();
+      renderAdminLobby();
+      switchView('admin');
+      saveActiveSession();
+    }
+
+    function renderAdminRoomInfo() {
+      document.getElementById('adminRoomCode').textContent = state.roomCode;
+      const shareUrl = buildShareUrl();
+      const previewEl = document.getElementById('adminShareLinkPreview');
+      const labelEl = document.getElementById('adminShareLinkLabel');
+      if (shareUrl) {
+        labelEl.textContent = 'קישור ישיר להזמנה (כולל השאלון)';
+        previewEl.setAttribute('dir', 'ltr');
+        previewEl.className = 'text-xs font-mono text-navy-800 truncate bg-white px-2.5 py-1.5 rounded-lg border border-slate-200';
+        previewEl.textContent = shareUrl;
+      } else {
+        labelEl.textContent = 'איך מצטרפים מהמשפחה?';
+        previewEl.setAttribute('dir', 'rtl');
+        previewEl.className = 'text-xs text-navy-800 bg-white px-3 py-2 rounded-lg border border-slate-200 leading-relaxed';
+        previewEl.textContent = 'שתף את האפליקציה עם המשפחה ושלח להם את הקוד ' + state.roomCode + ' — כולם יתחברו לאותו חדר ויראו את אותן 10 שאלות.';
+      }
+      document.getElementById('headerRoomCodeText').textContent = state.roomCode;
+      document.getElementById('adminQuizCountBadge').textContent = state.questions.length + ' שאלות';
+      document.getElementById('adminActiveQuizTitle').textContent = state.activeQuizTitle;
+    }
+
+    function renderAdminLobby() {
+      const list = document.getElementById('adminPlayersList');
+      document.getElementById('adminPlayerCount').textContent = state.players.length;
+      list.innerHTML = '';
+
+      state.players.forEach(p => {
+        const isOmer = p.id === 'admin_omer';
+        const chip = document.createElement('div');
+        chip.className = 'flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border ' +
+          (isOmer ? 'bg-gold-500/15 border-gold-500/40' : 'bg-slate-50 border-slate-200');
+        chip.innerHTML =
+          '<div class="flex items-center gap-2 min-w-0">' +
+            '<span class="text-xl">' + p.avatar + '</span>' +
+            '<div class="truncate">' +
+              '<div class="text-sm font-bold text-navy-900 truncate">' + escapeHtml(p.name) + '</div>' +
+              '<div class="text-[10px] text-slate-500">' + (isOmer ? 'מנהל + שחקן אוטומטי' : p.isBot ? 'שחקן דמה לבדיקה' : 'מכשיר מחובר') + '</div>' +
+            '</div>' +
+          '</div>' +
+          (isOmer ? '' :
+            '<button type="button" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="הסר שחקן">' +
+              '<i data-lucide="x" class="w-4 h-4"></i>' +
+            '</button>');
+        if (!isOmer) {
+          chip.querySelector('button').addEventListener('click', () => {
+            state.players = state.players.filter(x => x.id !== p.id);
+            renderAdminLobby();
+            playSound('click');
+          });
+        }
+        list.appendChild(chip);
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function addDemoPlayers() {
+      const demos = [
+        { name: 'שרון (דמה)', avatar: '🦁' },
+        { name: 'כרמל (דמה)', avatar: '🧭' },
+        { name: 'כנרת (דמה)', avatar: '🌟' }
+      ];
+      let added = 0;
+      demos.forEach((d, idx) => {
+        if (!state.players.some(p => p.name === d.name)) {
+          state.players.push(createPlayerObj('bot_' + Date.now() + '_' + idx, d.name, d.avatar, true));
+          added++;
+        }
+      });
+      if (added > 0) {
+        playSound('join');
+        renderAdminLobby();
+        showToast('נוספו ' + added + ' שחקני דמה לבדיקה!');
+      } else {
+        showToast('שחקני הדמה כבר בלובי');
+      }
+    }
+
+    function openPreviewModal() {
+      const container = document.getElementById('previewQuestionsList');
+      document.getElementById('previewModalTitle').textContent = state.activeQuizTitle + ' (' + state.questions.length + ' שאלות)';
+      container.innerHTML = '';
+      state.questions.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-sm';
+        card.innerHTML =
+          '<div class="font-extrabold text-navy-900">' + (idx + 1) + '. ' + escapeHtml(item.q) + '</div>' +
+          '<div class="text-xs text-emerald-700 font-bold">✓ תשובה נכונה: ' + escapeHtml(item.options[item.answer]) + '</div>' +
+          '<div class="text-xs text-slate-600">💡 ' + escapeHtml(item.fact) + '</div>';
+        container.appendChild(card);
+      });
+      document.getElementById('modalPreviewQuestions').classList.remove('hidden');
+    }
+
+    function handleImportCustomQuiz() {
+      const raw = document.getElementById('textareaQuizJson').value.trim();
+      const titleInput = document.getElementById('inputCustomQuizTitle').value.trim() || 'שאלון חדש מ-Gemini (10 שאלות)';
+      const errEl = document.getElementById('importErrorMsg');
+      errEl.classList.add('hidden');
+
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || parsed.length < 1) {
+          throw new Error('ה-JSON חייב להיות מערך של שאלות (מומלץ 10 שאלות).');
+        }
+        const validated = parsed.slice(0, 10).map((item, i) => {
+          if (!item.q || !Array.isArray(item.options) || item.options.length !== 4 || typeof item.answer !== 'number' || item.answer < 0 || item.answer > 3) {
+            throw new Error('שגיאה במבנה שאלה מספר ' + (i + 1) + ' — יש לכלול q, 4 options, ו-answer בין 0 ל-3.');
+          }
+          return {
+            q: String(item.q),
+            options: item.options.map(String),
+            answer: item.answer,
+            fact: item.fact ? String(item.fact) : 'מתוך מאגר הנתונים המשפחתי.'
+          };
+        });
+        state.activeQuestionIndices = [];
+        state.questions = validated;
+        state.activeQuizTitle = titleInput;
+        renderAdminRoomInfo();
+        document.getElementById('modalImportQuiz').classList.add('hidden');
+        document.getElementById('textareaQuizJson').value = '';
+        document.getElementById('inputCustomQuizTitle').value = '';
+        playSound('correct');
+        showToast('השאלון החדש נטען בהצלחה! 🎉');
+      } catch (e) {
+        errEl.textContent = e.message || 'שגיאה בקריאת ה-JSON. בדוק שהמבנה תקין.';
+        errEl.classList.remove('hidden');
+        playSound('wrong');
+      }
+    }
+
+    // =========================================================================
+    // 8. PLAYER JOIN & LOBBY
+    // =========================================================================
+    function handlePlayerJoin() {
+      const name = document.getElementById('inputPlayerName').value.trim();
+      if (!name) {
+        showToast('נא להזין את השם שלך לפני ההצטרפות');
+        document.getElementById('inputPlayerName').focus();
+        playSound('wrong');
+        return;
+      }
+      const codeInput = document.getElementById('inputJoinCode').value.trim().toUpperCase();
+      if (!codeInput) {
+        showToast('נא להזין את קוד המשחק שקיבלתם מעומר (לא ניתן לפתוח משחק עצמאי)');
+        document.getElementById('inputJoinCode').focus();
+        playSound('wrong');
+        return;
+      }
+      state.roomCode = codeInput;
+      state.isAdmin = false;
+      state.isSoloMode = false;
+      const myId = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      state.myPlayerId = myId;
+      const me = createPlayerObj(myId, name, state.selectedAvatar, false);
+      state.pendingMe = me;
+      state.players = [me];
+
+      if (state.questions.length === 0) pickRandomTenQuestions();
+
+      initSyncChannels();
+      broadcast('PLAYER_JOIN', { id: me.id, name: me.name, avatar: me.avatar });
+      setTimeout(() => {
+        if (state.view === 'lobby' && !state.isAdmin) {
+          broadcast('PLAYER_JOIN', { id: me.id, name: me.name, avatar: me.avatar });
+        }
+      }, 1200);
+      playSound('join');
+      renderPlayerLobby();
+      switchView('lobby');
+      saveActiveSession();
+    }
+
+    function renderPlayerLobby() {
+      document.getElementById('lobbyRoomCode').textContent = state.roomCode;
+      document.getElementById('lobbyQuizTitle').textContent = state.activeQuizTitle + ' • ' + state.questions.length + ' שאלות';
+      document.getElementById('lobbyPlayerCountBadge').textContent = state.players.length + ' משתתפים';
+      const list = document.getElementById('lobbyPlayersList');
+      list.innerHTML = '';
+      state.players.forEach(p => {
+        const span = document.createElement('span');
+        span.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-navy-900 shadow-sm';
+        span.textContent = p.avatar + ' ' + p.name;
+        list.appendChild(span);
+      });
+    }
+
+    // =========================================================================
+    // 9. SIMULTANEOUS GAMEPLAY (ALL LOCK -> IMMEDIATE NEXT QUESTION, REVEAL AT END)
+    // =========================================================================
+    function startAdminGame() {
+      if (!state.players.some(p => p.id === 'admin_omer')) {
+        state.players.unshift(createPlayerObj('admin_omer', 'עומר (מנהל)', '👑', false));
+      }
+      state.myPlayerId = 'admin_omer';
+
+      state.players.forEach(p => {
+        p.score = 0; p.streak = 0; p.correctCount = 0; p.totalLockTime = 0; p.answeredCount = 0;
+        p.answersHistory = [];
+      });
+      state.isSoloMode = false;
+
+      state.roundEndTs = Date.now() + QUESTION_DURATION * 1000 + 200;
+      const startPayload = {
+        qIndices: state.activeQuestionIndices,
+        roundEndTs: state.roundEndTs,
+        players: compactPlayersForSync()
+      };
+      if (state.activeQuestionIndices.length !== 10) {
+        startPayload.customQ = state.questions.map(q => ({ q: q.q, o: q.options, a: q.answer, f: q.fact }));
+      }
+      broadcast('GAME_START', startPayload);
+      playSound('join');
+      setTimeout(() => { startQuestionPhase(0, state.roundEndTs); broadcastRoomState(); }, 200);
+    }
+
+    function syncRoundEndTs(ts) {
+      if (!ts || typeof ts !== 'number') return;
+      const diffSec = Math.ceil((ts - Date.now()) / 1000);
+      // Guard against major device clock skew (> 5s beyond max duration)
+      if (diffSec >= 0 && diffSec <= QUESTION_DURATION + 5) {
+        state.roundEndTs = ts;
+        state.timeLeft = Math.min(QUESTION_DURATION, Math.max(0, diffSec));
+      }
+    }
+
+    function startQuestionPhase(qIdx, syncedEndTs) {
+      clearTimers();
+      state.isAdvancing = false;
+      state.currentQuestionIndex = qIdx;
+      state.roundEndTs = Date.now() + QUESTION_DURATION * 1000;
+      if (syncedEndTs) syncRoundEndTs(syncedEndTs);
+      state.timeLeft = Math.min(QUESTION_DURATION, Math.max(0, Math.ceil((state.roundEndTs - Date.now()) / 1000)));
+      state.selectedOptionTemp = null;
+
+      state.players.forEach(p => {
+        p.locked = false;
+        p.selectedIndex = null;
+        p.lockTimeSec = QUESTION_DURATION;
+      });
+
+      switchView('question');
+      saveActiveSession();
+      renderQuestionScreen();
+      startCountdownTimer();
+      scheduleBots();
+    }
+
+    function renderQuestionScreen() {
+      const qObj = state.questions[state.currentQuestionIndex];
+      const total = state.questions.length;
+      const me = state.players.find(p => p.id === state.myPlayerId) || state.players[0];
+
+      document.getElementById('qIndexText').textContent = state.currentQuestionIndex + 1;
+      document.getElementById('qTotalText').textContent = total;
+      document.getElementById('qProgressBar').style.width = (((state.currentQuestionIndex + 1) / total) * 100) + '%';
+      document.getElementById('qText').textContent = qObj.q;
+
+      if (me) {
+        document.getElementById('qActivePlayerAvatar').textContent = me.avatar;
+        document.getElementById('qActivePlayerName').textContent = me.name;
+      }
+
+      document.getElementById('btnAdminForceNext').classList.toggle('hidden', !state.isAdmin);
+      document.getElementById('btnAdminEndAllQuestion').classList.toggle('hidden', !state.isAdmin);
+
+      renderOptions();
+      renderLockStatusStrip();
+      updateTimerVisual();
+    }
+
+    function renderOptions() {
+      const qObj = state.questions[state.currentQuestionIndex];
+      const container = document.getElementById('optionsContainer');
+      const me = state.players.find(p => p.id === state.myPlayerId) || state.players[0];
+      const amILocked = me ? me.locked : false;
+
+      container.innerHTML = '';
+      qObj.options.forEach((optText, idx) => {
+        const isSelected = !amILocked && state.selectedOptionTemp === idx;
+        const isLockedPick = amILocked && me.selectedIndex === idx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = amILocked;
+        btn.className = 'option-card w-full text-right p-4 sm:p-5 rounded-2xl border-2 flex items-center gap-3.5 focus:outline-none ' +
+          (amILocked
+            ? (isLockedPick
+                ? 'bg-emerald-50 border-emerald-500 text-emerald-900 cursor-not-allowed'
+                : 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed')
+            : isSelected
+              ? 'bg-navy-900 text-white border-gold-500 shadow-lg ring-2 ring-gold-400/50'
+              : 'bg-white hover:bg-slate-50 text-navy-900 border-slate-200 hover:border-gold-500/60 shadow-sm');
+
+        btn.innerHTML =
+          '<span class="w-9 h-9 rounded-xl font-extrabold text-sm flex items-center justify-center shrink-0 ' +
+            (isSelected ? 'bg-gold-500 text-navy-950' : isLockedPick ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-navy-800') + '">' +
+            HEBREW_LETTERS[idx] +
+          '</span>' +
+          '<span class="font-bold text-sm sm:text-base leading-snug">' + escapeHtml(optText) + '</span>';
+
+        btn.addEventListener('click', () => {
+          if (amILocked) return;
+          state.selectedOptionTemp = idx;
+          playSound('click');
+          renderOptions();
+        });
+        container.appendChild(btn);
+      });
+
+      const lockBtn = document.getElementById('btnLockAnswer');
+      const lockLabel = document.getElementById('btnLockAnswerLabel');
+      const lockHint = document.getElementById('lockHintText');
+
+      if (amILocked) {
+        lockBtn.disabled = true;
+        lockLabel.textContent = 'התשובה ננעלה 🔒';
+        lockHint.innerHTML = 'נעלת! ברגע שכל השאר ינעלו — תיחשף התשובה הנכונה וההסבר.';
+      } else {
+        lockBtn.disabled = state.selectedOptionTemp === null;
+        lockLabel.textContent = 'נעל תשובה 🔒';
+        lockHint.innerHTML = state.selectedOptionTemp === null
+          ? 'בחרו תשובה ואז לחצו על <strong>״נעל תשובה״</strong> (ניתן לשנות בחירה לפני הנעילה)'
+          : 'נבחרה תשובה <strong>' + HEBREW_LETTERS[state.selectedOptionTemp] + '</strong> — לחצו על הכפתור הירוק לנעילה סופית!';
+      }
+    }
+
+    function renderLockStatusStrip() {
+      const lockedCount = state.players.filter(p => p.locked).length;
+      const total = state.players.length;
+      document.getElementById('lockSummaryText').textContent = lockedCount + ' מתוך ' + total + ' מכשירים נעלו תשובה';
+
+      const strip = document.getElementById('playersLockStrip');
+      strip.innerHTML = '';
+      state.players.forEach(p => {
+        const badge = document.createElement('span');
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border transition ' +
+          (p.locked
+            ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+            : 'bg-slate-50 border-slate-200 text-slate-500');
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = p.avatar + ' ' + p.name + (p.locked ? ' 🔒' : ' ⏳');
+        badge.appendChild(labelSpan);
+        if (state.isAdmin && p.id !== 'admin_omer') {
+          const kickBtn = document.createElement('button');
+          kickBtn.type = 'button';
+          kickBtn.title = 'הסר שחקן שהתנתק';
+          kickBtn.className = 'w-4 h-4 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 flex items-center justify-center text-[10px] leading-none font-extrabold';
+          kickBtn.textContent = '×';
+          kickBtn.addEventListener('click', () => {
+            state.players = state.players.filter(x => x.id !== p.id);
+            showToast('השחקן ' + p.name + ' הוסר מהחדר');
+            renderLockStatusStrip();
+            broadcastRoomState();
+            checkAllPlayersLocked();
+          });
+          badge.appendChild(kickBtn);
+        }
+        strip.appendChild(badge);
+      });
+    }
+
+    function handleLockAnswer() {
+      if (state.selectedOptionTemp === null) return;
+      const me = state.players.find(p => p.id === state.myPlayerId) || state.players[0];
+      if (!me || me.locked) return;
+
+      const elapsed = QUESTION_DURATION - state.timeLeft;
+      me.locked = true;
+      me.selectedIndex = state.selectedOptionTemp;
+      me.lockTimeSec = Math.max(1, elapsed);
+      state.selectedOptionTemp = null;
+
+      playSound('lock');
+      broadcast('PLAYER_LOCK', {
+        qIdx: state.currentQuestionIndex,
+        playerId: me.id,
+        selectedIndex: me.selectedIndex,
+        lockTimeSec: me.lockTimeSec
+      });
+      if (state.isAdmin) {
+        const allLockedNow = state.players.length > 0 && state.players.every(p => p.locked);
+        if (!allLockedNow) broadcastRoomState();
+      }
+
+      renderQuestionScreen();
+      checkAllPlayersLocked();
+    }
+
+    function scheduleBots() {
+      const qObj = state.questions[state.currentQuestionIndex];
+      state.players.filter(p => p.isBot).forEach(bot => {
+        const delayMs = (3 + Math.random() * 9) * 1000;
+        const t = setTimeout(() => {
+          if (state.view !== 'question' || bot.locked) return;
+          const getsRight = Math.random() < 0.65;
+          let pick = qObj.answer;
+          if (!getsRight) {
+            const wrongs = [0, 1, 2, 3].filter(i => i !== qObj.answer);
+            pick = wrongs[Math.floor(Math.random() * wrongs.length)];
+          }
+          bot.locked = true;
+          bot.selectedIndex = pick;
+          bot.lockTimeSec = Math.max(1, QUESTION_DURATION - state.timeLeft);
+          renderLockStatusStrip();
+          checkAllPlayersLocked();
+        }, delayMs);
+        state.botTimeouts.push(t);
+      });
+    }
+
+    function startCountdownTimer() {
+      let lastDisplayed = state.timeLeft;
+      updateTimerVisual();
+      state.timerInterval = setInterval(() => {
+        const remaining = Math.min(QUESTION_DURATION, Math.max(0, Math.ceil((state.roundEndTs - Date.now()) / 1000)));
+        if (remaining !== lastDisplayed) {
+          lastDisplayed = remaining;
+          state.timeLeft = remaining;
+          updateTimerVisual();
+          if (state.timeLeft > 0 && state.timeLeft <= 10) playSound('tick');
+        }
+        if (remaining <= 0) {
+          state.timeLeft = 0;
+          updateTimerVisual();
+          advanceFromQuestion('הזמן הסתיים (60 שניות)');
+        }
+      }, 300);
+    }
+
+    function updateTimerVisual() {
+      const numEl = document.getElementById('timerNumber');
+      const ringEl = document.getElementById('timerRingCircle');
+      const wrapper = document.getElementById('timerWrapper');
+      const ratio = Math.max(0, state.timeLeft) / QUESTION_DURATION;
+      const offset = RING_CIRCUMFERENCE * (1 - ratio);
+
+      numEl.textContent = Math.max(0, state.timeLeft);
+      ringEl.style.strokeDashoffset = offset;
+
+      if (state.timeLeft <= 10) {
+        ringEl.style.stroke = '#e11d48';
+        numEl.className = 'absolute text-base font-extrabold font-mono text-rose-600';
+        wrapper.classList.add('pulse-urgent');
+      } else if (state.timeLeft <= 20) {
+        ringEl.style.stroke = '#d97706';
+        numEl.className = 'absolute text-base font-extrabold font-mono text-amber-600';
+        wrapper.classList.remove('pulse-urgent');
+      } else {
+        ringEl.style.stroke = '#0f1b2d';
+        numEl.className = 'absolute text-base font-extrabold font-mono text-navy-900';
+        wrapper.classList.remove('pulse-urgent');
+      }
+    }
+
+    function checkAllPlayersLocked() {
+      if (state.view !== 'question' || state.isAdvancing) return;
+      const allLocked = state.players.length > 0 && state.players.every(p => p.locked);
+      if (allLocked) {
+        advanceFromQuestion('כולם נעלו תשובה! ⚡');
+      }
+    }
+
+    function finalizeRoundScores() {
+      const qIdx = state.currentQuestionIndex;
+      if (state.scoredQIdx === qIdx) return;
+      state.scoredQIdx = qIdx;
+      const qObj = state.questions[qIdx];
+      state.players.forEach(p => {
+        const isCorrect = p.locked && p.selectedIndex === qObj.answer;
+        if (p.locked) {
+          p.totalLockTime += p.lockTimeSec;
+          p.answeredCount += 1;
+        }
+        p.answersHistory[qIdx] = {
+          selectedIndex: p.locked ? p.selectedIndex : null,
+          isCorrect: isCorrect,
+          lockTimeSec: p.lockTimeSec
+        };
+        if (isCorrect) {
+          p.streak += 1;
+          p.correctCount += 1;
+          const speedBonus = Math.round(((QUESTION_DURATION - p.lockTimeSec) / QUESTION_DURATION) * 60);
+          const streakBonus = p.streak >= 2 ? (p.streak - 1) * 20 : 0;
+          p.score += 100 + Math.max(0, speedBonus) + streakBonus;
+        } else {
+          p.streak = 0;
+        }
+      });
+    }
+
+    function advanceFromQuestion(reasonMsg) {
+      if (state.isAdvancing || state.view !== 'question') return;
+      state.isAdvancing = true;
+      clearTimers();
+      state.revealReason = reasonMsg || 'כולם נעלו תשובה!';
+
+      finalizeRoundScores();
+      if (state.isAdmin) {
+        broadcast('REVEAL_ANSWER', {
+          qIdx: state.currentQuestionIndex,
+          reason: state.revealReason
+        });
+      }
+
+      setTimeout(() => {
+        if (state.view !== 'question') return;
+        showRevealScreen();
+        if (state.isAdmin) broadcastRoomState();
+      }, 350);
+    }
+
+    function showRevealScreen() {
+      const qIdx = state.currentQuestionIndex;
+      const qObj = state.questions[qIdx];
+      const total = state.questions.length;
+      const me = state.players.find(p => p.id === state.myPlayerId) || state.players[0];
+      const myAns = me && me.answersHistory ? me.answersHistory[qIdx] : null;
+      const isCorrect = !!(myAns && myAns.isCorrect);
+      const didAnswer = !!(myAns && myAns.selectedIndex !== null);
+
+      switchView('reveal');
+
+      document.getElementById('revealQIndexText').textContent = qIdx + 1;
+      document.getElementById('revealQTotalText').textContent = total;
+      document.getElementById('revealReasonBadge').textContent = state.revealReason || 'חשיפת התשובה';
+      document.getElementById('revealQuestionText').textContent = (qIdx + 1) + '. ' + qObj.q;
+      document.getElementById('revealCorrectAnswerText').textContent = HEBREW_LETTERS[qObj.answer] + '. ' + qObj.options[qObj.answer];
+      document.getElementById('revealFactText').textContent = qObj.fact;
+
+      const banner = document.getElementById('revealPersonalBanner');
+      const icon = document.getElementById('revealPersonalIcon');
+      const title = document.getElementById('revealPersonalTitle');
+      const sub = document.getElementById('revealPersonalSub');
+
+      if (isCorrect) {
+        banner.className = 'rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 bg-emerald-600 text-white shadow-md';
+        icon.className = 'w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 bg-white/20';
+        icon.textContent = '🎉';
+        title.textContent = 'כל הכבוד' + (me ? ', ' + me.name : '') + '! תשובה נכונה!';
+        sub.textContent = 'הניקוד נשמר בסוד וייחשף בפודיום בסיום השאלון.';
+        playSound('correct');
+      } else {
+        banner.className = 'rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 bg-navy-900 text-white shadow-md';
+        icon.className = 'w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 bg-white/15';
+        icon.textContent = didAnswer ? '💡' : '⏱️';
+        title.textContent = didAnswer ? 'לא הפעם — לומדים משהו חדש!' : 'הזמן הסתיים לפני שנעלת תשובה';
+        sub.textContent = didAnswer
+          ? 'בחרת: ' + HEBREW_LETTERS[myAns.selectedIndex] + '. ' + qObj.options[myAns.selectedIndex]
+          : 'קראו את ההסבר למטה וממשיכים לשאלה הבאה!';
+        playSound('wrong');
+      }
+
+      const isLast = qIdx >= total - 1;
+      const nextBtn = document.getElementById('btnRevealNextQuestion');
+      const waitPill = document.getElementById('revealWaitAdminPill');
+      state.isAdvancingFromReveal = false;
+      nextBtn.classList.toggle('hidden', !state.isAdmin);
+      waitPill.classList.toggle('hidden', state.isAdmin);
+      document.getElementById('btnAdminEndAllReveal').classList.toggle('hidden', !state.isAdmin);
+      document.getElementById('btnRevealNextLabel').textContent = isLast ? 'לתוצאות הסופיות והפודיום 🏆' : 'לשאלה הבאה';
+    }
+
+    function adminAdvanceFromReveal() {
+      if (!state.isAdmin || state.isAdvancingFromReveal) return;
+      state.isAdvancingFromReveal = true;
+      playSound('click');
+      const nextIdx = state.currentQuestionIndex + 1;
+      const isLast = nextIdx >= state.questions.length;
+      if (isLast) {
+        broadcast('ADVANCE_ROUND', { nextIndex: nextIdx });
+        showResultsView();
+        broadcastRoomState();
+      } else {
+        const nextEndTs = Date.now() + QUESTION_DURATION * 1000 + 250;
+        broadcast('ADVANCE_ROUND', { nextIndex: nextIdx, roundEndTs: nextEndTs });
+        setTimeout(() => {
+          startQuestionPhase(nextIdx, nextEndTs);
+          broadcastRoomState();
+        }, 200);
+      }
+    }
+
+    // =========================================================================
+    // 10. FINAL RESULTS, PODIUM & FULL 10-QUESTION ANSWERS REVEAL
+    // =========================================================================
+    function showResultsView() {
+      switchView('results');
+      document.getElementById('btnAdminEndAllResults').classList.toggle('hidden', !state.isAdmin);
+      playSound('fanfare');
+
+      try {
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+          setTimeout(() => confetti({ particleCount: 60, spread: 100, origin: { y: 0.5 } }), 450);
+        }
+      } catch (e) {}
+
+      const sorted = state.players.slice().sort((a, b) => b.score - a.score);
+      const podium = document.getElementById('podiumContainer');
+      podium.innerHTML = '';
+
+      const top3 = sorted.slice(0, 3);
+      const medals = ['🥇 מקום ראשון', '🥈 מקום שני', '🥉 מקום שלישי'];
+      const styles = [
+        'bg-gradient-to-b from-gold-400/25 to-gold-500/10 border-gold-400 sm:order-2 sm:scale-105 py-6',
+        'bg-white/10 border-slate-300/40 sm:order-1 py-4',
+        'bg-white/5 border-amber-700/50 sm:order-3 py-4'
+      ];
+
+      top3.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-3xl border-2 px-4 text-center space-y-1.5 ' + styles[idx];
+        card.innerHTML =
+          '<div class="text-xs font-extrabold text-gold-400">' + medals[idx] + '</div>' +
+          '<div class="text-4xl">' + p.avatar + '</div>' +
+          '<div class="font-extrabold text-lg text-cream truncate">' + escapeHtml(p.name) + '</div>' +
+          '<div class="font-mono font-extrabold text-2xl text-gold-400">' + p.score + ' נק׳</div>' +
+          '<div class="text-xs text-slate-300">' + p.correctCount + ' מתוך ' + state.questions.length + ' נכונות</div>';
+        podium.appendChild(card);
+      });
+
+      const list = document.getElementById('finalRankingsList');
+      list.innerHTML = '';
+      sorted.forEach((p, idx) => {
+        const avgSec = p.answeredCount > 0 ? (p.totalLockTime / p.answeredCount).toFixed(1) : '—';
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white/5 text-sm';
+        row.innerHTML =
+          '<div class="flex items-center gap-2">' +
+            '<span class="font-mono text-gold-400 font-bold w-6">#' + (idx + 1) + '</span>' +
+            '<span>' + p.avatar + '</span>' +
+            '<span class="font-bold text-cream">' + escapeHtml(p.name) + '</span>' +
+          '</div>' +
+          '<div class="flex items-center gap-4 text-xs text-slate-300">' +
+            '<span>דיוק: <strong class="text-white">' + p.correctCount + '/' + state.questions.length + '</strong></span>' +
+            '<span class="hidden sm:inline">ממוצע נעילה: <strong class="text-white">' + avgSec + ' שנ׳</strong></span>' +
+            '<span class="font-mono font-extrabold text-gold-400 text-sm">' + p.score + ' נק׳</span>' +
+          '</div>';
+        list.appendChild(row);
+      });
+
+      // Render Full 10-Question Answers & Facts Review
+      const me = state.players.find(p => p.id === state.myPlayerId) || state.players[0];
+      const reviewList = document.getElementById('finalAnswersReviewList');
+      reviewList.innerHTML = '';
+      state.questions.forEach((qObj, idx) => {
+        const myAns = me && me.answersHistory ? me.answersHistory[idx] : null;
+        const myPickText = myAns && myAns.selectedIndex !== null
+          ? HEBREW_LETTERS[myAns.selectedIndex] + '. ' + qObj.options[myAns.selectedIndex]
+          : 'לא ננעלה תשובה';
+        const isCorrect = myAns && myAns.isCorrect;
+
+        const card = document.createElement('div');
+        card.className = 'p-4 sm:p-5 rounded-2xl border ' +
+          (isCorrect ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200') + ' space-y-2';
+        card.innerHTML =
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div class="font-extrabold text-navy-900 text-sm sm:text-base">' + (idx + 1) + '. ' + escapeHtml(qObj.q) + '</div>' +
+            '<span class="shrink-0 text-xs font-extrabold px-2.5 py-1 rounded-full ' +
+              (isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700') + '">' +
+              (isCorrect ? 'צדקת ✓' : 'טעות ✗') +
+            '</span>' +
+          '</div>' +
+          '<div class="text-xs sm:text-sm font-bold text-emerald-700">✓ התשובה הנכונה: ' + HEBREW_LETTERS[qObj.answer] + '. ' + escapeHtml(qObj.options[qObj.answer]) + '</div>' +
+          (!isCorrect ? '<div class="text-xs text-rose-700">הבחירה שלך: ' + escapeHtml(myPickText) + '</div>' : '') +
+          '<div class="text-xs text-slate-600 bg-white/80 rounded-xl p-2.5 border border-slate-200/70">💡 ' + escapeHtml(qObj.fact) + '</div>';
+        reviewList.appendChild(card);
+      });
+    }
+
+    function copyResultsForWhatsApp() {
+      const sorted = state.players.slice().sort((a, b) => b.score - a.score);
+      const lines = ['🏆 תוצאות החידון המשפחתי — משפחת הופמן! 🏆', ''];
+      sorted.forEach((p, idx) => {
+        const icon = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1) + '.';
+        lines.push(icon + ' ' + p.avatar + ' ' + p.name + ' — ' + p.score + ' נק׳ (' + p.correctCount + '/' + state.questions.length + ')');
+      });
+      lines.push('');
+      lines.push('קוד משחק: ' + state.roomCode);
+      copyTextToClipboard(lines.join('\n'), 'התוצאות הועתקו לוואטסאפ המשפחתי! 🎉');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 11. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function bindEvents() {
+      document.getElementById('btnLogoHome').addEventListener('click', () => {
+        playSound('click');
+        switchView('home');
+      });
+
+      document.getElementById('btnSoundToggle').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        const iconEl = document.getElementById('soundIcon');
+        iconEl.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+        if (window.lucide) lucide.createIcons();
+        showToast(state.soundEnabled ? 'צלילים הופעלו 🔊' : 'צלילים הושתקו 🔇');
+        if (state.soundEnabled) playSound('click');
+      });
+
+      document.getElementById('btnHeaderAdmin').addEventListener('click', openAdminPinModal);
+      document.getElementById('btnOpenAdminFromHome').addEventListener('click', openAdminPinModal);
+
+      document.getElementById('btnJoinGame').addEventListener('click', handlePlayerJoin);
+      document.getElementById('inputPlayerName').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handlePlayerJoin();
+      });
+
+      document.getElementById('btnClosePinModal').addEventListener('click', () => {
+        document.getElementById('modalAdminPin').classList.add('hidden');
+      });
+      document.getElementById('btnSubmitAdminPin').addEventListener('click', verifyAdminPin);
+      document.getElementById('inputAdminPin').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') verifyAdminPin();
+      });
+
+      document.getElementById('btnAdminPinSettings').addEventListener('click', () => {
+        document.getElementById('inputNewPin').value = '';
+        document.getElementById('modalChangePin').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseChangePinModal').addEventListener('click', () => {
+        document.getElementById('modalChangePin').classList.add('hidden');
+      });
+      document.getElementById('btnSaveNewPin').addEventListener('click', () => {
+        const np = document.getElementById('inputNewPin').value.trim();
+        if (np.length < 4) {
+          showToast('יש להזין לפחות 4 תווים לסיסמה החדשה');
+          return;
+        }
+        state.adminPin = np;
+        safeStorageSet('hoffman_quiz_admin_pin_v2', np);
+        document.getElementById('modalChangePin').classList.add('hidden');
+        playSound('correct');
+        showToast('סיסמת המנהל עודכנה בהצלחה 🔒');
+      });
+
+      document.getElementById('btnAdminLogout').addEventListener('click', () => {
+        playSound('click');
+        switchView('home');
+      });
+
+      document.getElementById('btnRegenerateCode').addEventListener('click', () => {
+        state.roomCode = generateRoomCode();
+        initSyncChannels();
+        renderAdminRoomInfo();
+        playSound('click');
+        showToast('נוצר קוד משחק חדש: ' + state.roomCode);
+      });
+
+      document.getElementById('btnCopyShareInvite').addEventListener('click', () => {
+        const url = buildShareUrl();
+        const inviteText = url
+          ? '🎉 מוזמנים לתחרות הטריוויה של משפחת הופמן!\nקוד משחק: ' + state.roomCode + '\nקישור ישיר: ' + url
+          : '🎉 מוזמנים לתחרות הטריוויה של משפחת הופמן!\nקוד משחק: ' + state.roomCode;
+        copyTextToClipboard(inviteText, url ? 'הקישור וקוד המשחק הועתקו! 📋' : 'הזמנה עם קוד המשחק ' + state.roomCode + ' הועתקה! 📋');
+      });
+
+      document.getElementById('btnShareWhatsApp').addEventListener('click', () => {
+        const url = buildShareUrl();
+        const text = url
+          ? '🎉 בואו לשחק בתחרות המשפחתית של משפחת הופמן!\nקוד משחק: ' + state.roomCode + '\nקישור למשחק: ' + url
+          : '🎉 בואו לשחק בתחרות המשפחתית של משפחת הופמן!\nקוד משחק: ' + state.roomCode;
+        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+      });
+
+      document.getElementById('btnAddDemoPlayers').addEventListener('click', addDemoPlayers);
+      document.getElementById('btnAdminStartGame').addEventListener('click', startAdminGame);
+
+      document.getElementById('btnShuffleNewQuiz').addEventListener('click', () => {
+        pickRandomTenQuestions();
+        renderAdminRoomInfo();
+        broadcastRoomState();
+        playSound('click');
+        showToast('הוגרלו 10 שאלות אקראיות חדשות! 🎲');
+      });
+
+      document.getElementById('btnPreviewQuestions').addEventListener('click', openPreviewModal);
+      document.getElementById('btnClosePreviewModal').addEventListener('click', () => {
+        document.getElementById('modalPreviewQuestions').classList.add('hidden');
+      });
+
+      document.getElementById('btnCopyGeminiPrompt').addEventListener('click', () => {
+        const promptText =
+          'היי Gemini, בתור עומר (מנהל אפליקציית החידון המשפחתי), בנה לי שאלון חדש של 10 שאלות ידע כלליות על המשפחה וההיסטוריה שלה מתוך תיקיית הדרייב "הוצאת דרכון זר" (ללא שאלות על תשלומים או פרטים נישתיים). החזר JSON בלבד בפורמט מערך של 10 אובייקטים: [{"q":"...","options":["...","...","...","..."],"answer":0,"fact":"..."}]';
+        copyTextToClipboard(promptText, 'הפרומפט הועתק! הדבק אותו בצ׳אט מול Gemini ✨');
+      });
+
+      document.getElementById('btnOpenImportModal').addEventListener('click', () => {
+        document.getElementById('importErrorMsg').classList.add('hidden');
+        document.getElementById('modalImportQuiz').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseImportModal').addEventListener('click', () => {
+        document.getElementById('modalImportQuiz').classList.add('hidden');
+      });
+      document.getElementById('btnCancelImport').addEventListener('click', () => {
+        document.getElementById('modalImportQuiz').classList.add('hidden');
+      });
+      document.getElementById('btnConfirmImportQuiz').addEventListener('click', handleImportCustomQuiz);
+
+
+      document.getElementById('btnLobbyLeave').addEventListener('click', () => {
+        playSound('click');
+        switchView('home');
+      });
+
+      document.getElementById('btnLockAnswer').addEventListener('click', handleLockAnswer);
+      document.getElementById('btnAdminForceNext').addEventListener('click', () => {
+        advanceFromQuestion('המנהל חשף את התשובה');
+      });
+
+      // End Quiz Mid-Game Modal
+      document.getElementById('btnRevealNextQuestion').addEventListener('click', adminAdvanceFromReveal);
+      document.getElementById('btnRevealEndMidGame').addEventListener('click', () => {
+        document.getElementById('btnEndQuizMidGame').click();
+      });
+
+      document.getElementById('btnEndQuizMidGame').addEventListener('click', () => {
+        const desc = document.getElementById('endQuizModalDesc');
+        const resBtn = document.getElementById('btnConfirmEndToResults');
+        const homeBtn = document.getElementById('btnConfirmEndToHome');
+        if (state.isAdmin) {
+          desc.textContent = 'בתור מנהל, תוכל לסיים את השאלון עבור כל המשתתפים ולחזור למסך הבית, או לסיים עכשיו ולהציג לכולם את התוצאות עד כה.';
+          resBtn.classList.remove('hidden');
+          homeBtn.textContent = 'סיים שאלון לכולם וחזור לבית';
+        } else {
+          desc.textContent = 'האם לצאת מהשאלון הנוכחי ולחזור למסך הבית?';
+          resBtn.classList.add('hidden');
+          homeBtn.textContent = 'צא וחזור למסך הבית';
+        }
+        document.getElementById('modalEndQuiz').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseEndQuizModal').addEventListener('click', () => {
+        document.getElementById('modalEndQuiz').classList.add('hidden');
+      });
+      document.getElementById('btnCancelEndQuiz').addEventListener('click', () => {
+        document.getElementById('modalEndQuiz').classList.add('hidden');
+      });
+      document.getElementById('btnConfirmEndToResults').addEventListener('click', () => {
+        document.getElementById('modalEndQuiz').classList.add('hidden');
+        if (!state.isAdmin) return;
+        clearTimers();
+        finalizeRoundScores();
+        broadcast('ADVANCE_ROUND', { nextIndex: state.questions.length });
+        showResultsView();
+        broadcastRoomState();
+      });
+      function adminEndQuizImmediatelyForAll() {
+        if (!state.isAdmin) return;
+        document.getElementById('modalEndQuiz').classList.add('hidden');
+        playSound('click');
+        clearTimers();
+        if (state.roomCode) {
+          broadcast('END_GAME', { ts: Date.now() });
+          state.stateVersion = (state.stateVersion || 0) + 1;
+          const endStateMsg = {
+            msgId: 'st_end_' + state.stateVersion + '_' + Date.now(),
+            senderId: 'admin',
+            type: 'ROOM_STATE',
+            payload: { v: state.stateVersion, phase: 'ended', qIdx: state.currentQuestionIndex, players: [] }
+          };
+          state.seenMsgIds.add(endStateMsg.msgId);
+          if (state.channel) {
+            try { state.channel.postMessage(endStateMsg); } catch (e) {}
+          }
+          if (state.mqttClient && state.mqttClient.connected) {
+            try {
+              state.mqttClient.publish(getRoomBaseTopic() + '/state', JSON.stringify(endStateMsg), { qos: 1, retain: true });
+            } catch (e) {}
+          }
+        }
+        clearActiveSession();
+        switchView('home');
+        showToast('השאלון הסתיים מיידית לכל המכשירים 🛑');
+        setTimeout(() => {
+          closeSyncConnections();
+          state.roomCode = '';
+        }, 400);
+      }
+
+      document.getElementById('btnAdminEndAllQuestion').addEventListener('click', adminEndQuizImmediatelyForAll);
+      document.getElementById('btnAdminEndAllReveal').addEventListener('click', adminEndQuizImmediatelyForAll);
+      document.getElementById('btnAdminEndAllResults').addEventListener('click', adminEndQuizImmediatelyForAll);
+
+      document.getElementById('btnConfirmEndToHome').addEventListener('click', () => {
+        document.getElementById('modalEndQuiz').classList.add('hidden');
+        if (state.isAdmin) {
+          adminEndQuizImmediatelyForAll();
+          return;
+        }
+        clearTimers();
+        closeSyncConnections();
+        clearActiveSession();
+        state.roomCode = '';
+        switchView('home');
+        showToast('השאלון הסתיים — חזרת למסך הבית');
+      });
+
+      document.getElementById('btnCopyResultsSummary').addEventListener('click', copyResultsForWhatsApp);
+      document.getElementById('btnPlayAgain').addEventListener('click', () => {
+        if (state.isAdmin) {
+          openAdminDashboard();
+        } else {
+          renderPlayerLobby();
+          switchView('lobby');
+          showToast('ממתינים שעומר (המנהל) יפתח סיבוב חדש!');
+        }
+      });
+      document.getElementById('btnResultsHome').addEventListener('click', () => {
+        playSound('click');
+        switchView('home');
+      });
+    }
+
+    function tryRestoreSession() {
+      const saved = loadActiveSession();
+      if (!saved || !saved.roomCode) return;
+      // If user opened a brand-new invite link for a DIFFERENT room, respect the new link
+      const hashCode = (document.getElementById('inputJoinCode').value || '').trim().toUpperCase();
+      if (hashCode && hashCode !== saved.roomCode) {
+        clearActiveSession();
+        return;
+      }
+      state.roomCode = saved.roomCode;
+      state.isAdmin = !!saved.isAdmin;
+      state.activeBrokerIdx = saved.activeBrokerIdx || 0;
+      state.myPlayerId = saved.myPlayerId;
+      if (Array.isArray(saved.activeQuestionIndices) && saved.activeQuestionIndices.length === 10) {
+        state.activeQuestionIndices = saved.activeQuestionIndices;
+        state.questions = saved.activeQuestionIndices.map(i => QUESTION_BANK[i]);
+      }
+      if (state.isAdmin) {
+        openAdminDashboard();
+        showToast('החיבור שלך כמנהל שוחזר אוטומטית 🔄');
+      } else if (saved.name) {
+        const me = createPlayerObj(saved.myPlayerId, saved.name, saved.avatar || AVATARS[0], false);
+        me.answersHistory = saved.answersHistory || [];
+        state.pendingMe = me;
+        state.players = [me];
+        initSyncChannels();
+        renderPlayerLobby();
+        switchView('lobby');
+        showToast('החיבור שלך למשחק ' + saved.roomCode + ' שוחזר אוטומטית 🔄');
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.roomCode && state.view !== 'home') {
+        if (!state.mqttClient || !state.mqttClient.connected) {
+          connectMqttBroker(state.activeBrokerIdx || 0);
+        } else if (state.isAdmin) {
+          broadcastRoomState();
+        }
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      state.adminPin = safeStorageGet('hoffman_quiz_admin_pin_v2', '2507');
+      pickRandomTenQuestions();
+      renderAvatarPicker();
+      bindEvents();
+      parseIncomingHash();
+      tryRestoreSession();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
